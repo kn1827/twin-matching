@@ -1,0 +1,75 @@
+Stage 1 cross-fit: cached (crossfit_openml_121ad0ca_0e285a46cb24_829c1012_6204169a.csv)
+openml: running 10 baselines over 21 held-out waves
+  baselines: wave 1 done (1/21) lr_b1=2s lr_rich=39s cosine=0s recon=0s rf=49s xgboost=77s catboost=38s ebm=92s fm=23s deepfm=15s
+  baselines: wave 2 done (2/21) lr_b1=1s lr_rich=16s cosine=0s recon=0s rf=35s xgboost=64s catboost=40s ebm=54s fm=4s deepfm=17s
+  baselines: wave 3 done (3/21) lr_b1=1s lr_rich=21s cosine=0s recon=0s rf=41s xgboost=38s catboost=39s ebm=55s fm=3s deepfm=16s
+  baselines: wave 4 done (4/21) lr_b1=1s lr_rich=16s cosine=0s recon=0s rf=34s xgboost=37s catboost=36s ebm=49s fm=3s deepfm=16s
+  baselines: wave 5 done (5/21) lr_b1=1s lr_rich=18s cosine=0s recon=0s rf=36s xgboost=48s catboost=38s ebm=42s fm=3s deepfm=14s
+  baselines: wave 6 done (6/21) lr_b1=1s lr_rich=18s cosine=0s recon=0s rf=36s xgboost=38s catboost=34s ebm=48s fm=3s deepfm=18s
+  baselines: wave 7 done (7/21) lr_b1=1s lr_rich=15s cosine=0s recon=0s rf=38s xgboost=36s catboost=35s ebm=43s fm=3s deepfm=15s
+  baselines: wave 8 done (8/21) lr_b1=1s lr_rich=16s cosine=0s recon=0s rf=36s xgboost=38s catboost=35s ebm=49s fm=3s deepfm=13s
+  baselines: wave 9 done (9/21) lr_b1=1s lr_rich=14s cosine=0s recon=0s rf=38s xgboost=207s catboost=74s ebm=132s fm=7s deepfm=22s
+  baselines: wave 10 done (10/21) lr_b1=2s lr_rich=33s cosine=0s recon=0s rf=56s xgboost=48s catboost=60s ebm=65s fm=6s deepfm=17s
+  baselines: wave 11 done (11/21) lr_b1=2s lr_rich=23s cosine=0s recon=0s rf=40s xgboost=51s catboost=40s ebm=138s fm=9s deepfm=25s
+  baselines: wave 12 done (12/21) lr_b1=2s lr_rich=33s cosine=0s recon=0s rf=75s xgboost=68s catboost=53s ebm=115s fm=5s deepfm=17s
+  baselines: wave 13 done (13/21) lr_b1=1s lr_rich=22s cosine=0s recon=0s rf=46s xgboost=96s catboost=48s ebm=143s fm=5s deepfm=18s
+  baselines: wave 14 done (14/21) lr_b1=1s lr_rich=31s cosine=0s recon=0s rf=64s xgboost=88s catboost=62s ebm=157s fm=3s deepfm=19s
+  baselines: wave 15 done (15/21) lr_b1=2s lr_rich=31s cosine=0s recon=0s rf=51s xgboost=56s catboost=45s ebm=83s fm=4s deepfm=28s
+  baselines: wave 16 done (16/21) lr_b1=2s lr_rich=31s cosine=0s recon=0s rf=39s xgboost=66s catboost=46s ebm=51s fm=6s deepfm=20s
+  baselines: wave 17 done (17/21) lr_b1=1s lr_rich=19s cosine=0s recon=0s rf=35s xgboost=46s catboost=42s ebm=150s fm=6s deepfm=21s
+  baselines: wave 18 done (18/21) lr_b1=2s lr_rich=34s cosine=0s recon=0s rf=55s xgboost=84s catboost=58s ebm=106s fm=14s deepfm=34s
+  baselines: wave 19 done (19/21) lr_b1=2s lr_rich=40s cosine=0s recon=0s rf=66s xgboost=118s catboost=57s ebm=108s fm=4s deepfm=25s
+  baselines: wave 20 done (20/21) lr_b1=1s lr_rich=22s cosine=0s recon=0s rf=51s xgboost=53s catboost=50s ebm=108s fm=10s deepfm=29s
+  baselines: wave 21 done (21/21) lr_b1=1s lr_rich=23s cosine=0s recon=0s rf=55s xgboost=82s catboost=65s ebm=130s fm=6s deepfm=19s
+| method | AUC [95% CI] | dAUC vs Stage 1 [95% CI] | TOST +-0.03 | match AUC | log loss |
+|---|---|---|---|---|---|
+| Logistic regression, full pre-date profile | 0.677 [0.657, 0.696] | 0.114 [0.090, 0.137] | not shown | 0.656 [0.628, 0.686] | 0.6331 |
+| DeepFM | 0.671 [0.651, 0.691] | 0.108 [0.083, 0.133] | not shown | 0.665 [0.636, 0.692] | 0.6396 |
+| XGBoost | 0.669 [0.647, 0.690] | 0.106 [0.080, 0.131] | not shown | 0.664 [0.636, 0.693] | 0.6353 |
+| Random forest | 0.666 [0.647, 0.686] | 0.103 [0.080, 0.126] | not shown | 0.646 [0.616, 0.676] | 0.6487 |
+| CatBoost | 0.647 [0.626, 0.667] | 0.084 [0.057, 0.110] | not shown | 0.633 [0.605, 0.661] | 0.6524 |
+| Factorization machine | 0.633 [0.613, 0.652] | 0.070 [0.044, 0.095] | not shown | 0.615 [0.586, 0.644] | 0.6586 |
+| Explainable boosting machine (GA2M) | 0.620 [0.599, 0.642] | 0.058 [0.033, 0.082] | not shown | 0.590 [0.559, 0.618] | 0.7895 |
+| Stage 1 a0 / m0 (this work) | 0.563 [0.542, 0.583] | - | - | 0.564 [0.538, 0.592] | 0.6749 |
+| Logistic regression, Stage 1 features (B1) | 0.558 [0.538, 0.578] | -0.005 [-0.011, 0.001] | equivalent | 0.548 [0.521, 0.575] | 0.6762 |
+| RECON reciprocal content-based (stated prefs) | 0.523 [0.508, 0.538] | -0.040 [-0.062, -0.017] | not shown | 0.527 [0.496, 0.558] | 0.6798 |
+| Profile cosine similarity | 0.508 [0.493, 0.522] | -0.055 [-0.079, -0.032] | not shown | 0.513 [0.488, 0.537] | 0.6803 |
+openml done in 6631 s
+Stage 1 cross-fit on columbia: nested LOWO over 21 waves
+  wave  1 (1/21): c=0.05, q=0.15, s=1.487, r=-0.038, test log-loss=0.7230
+  wave  2 (2/21): c=0.05, q=0.15, s=1.471, r=-0.028, test log-loss=0.6418
+  wave  3 (3/21): c=0.05, q=0.3, s=1.511, r=-0.058, test log-loss=0.6659
+  wave  4 (4/21): c=0.05, q=0.0, s=1.510, r=-0.082, test log-loss=0.6660
+  wave  5 (5/21): c=0.05, q=0.3, s=1.514, r=-0.067, test log-loss=0.7225
+  wave  6 (6/21): c=0.05, q=0.0, s=1.511, r=-0.056, test log-loss=0.6774
+  wave  7 (7/21): c=0.05, q=0.0, s=1.528, r=-0.061, test log-loss=0.6653
+  wave  8 (8/21): c=0.05, q=0.0, s=1.510, r=-0.055, test log-loss=0.6959
+  wave  9 (9/21): c=0.05, q=0.0, s=1.518, r=-0.061, test log-loss=0.6642
+  wave 10 (10/21): c=0.05, q=0.15, s=1.506, r=-0.051, test log-loss=0.6793
+  wave 11 (11/21): c=0.05, q=0.0, s=1.519, r=-0.051, test log-loss=0.6675
+  wave 12 (12/21): c=0.05, q=0.15, s=1.534, r=-0.059, test log-loss=0.6592
+  wave 13 (13/21): c=0.05, q=0.15, s=1.523, r=-0.059, test log-loss=0.7081
+  wave 14 (14/21): c=0.05, q=0.5, s=1.521, r=-0.079, test log-loss=0.6893
+  wave 15 (15/21): c=0.05, q=0.0, s=1.504, r=-0.048, test log-loss=0.6944
+  wave 16 (16/21): c=0.05, q=0.0, s=1.498, r=-0.054, test log-loss=0.6643
+  wave 17 (17/21): c=0.05, q=0.15, s=1.507, r=-0.043, test log-loss=0.6580
+  wave 18 (18/21): c=0.05, q=0.15, s=1.501, r=-0.048, test log-loss=0.6946
+  wave 19 (19/21): c=0.05, q=0.15, s=1.514, r=-0.041, test log-loss=0.6669
+  wave 20 (20/21): c=0.05, q=0.15, s=1.502, r=-0.049, test log-loss=0.6544
+  wave 21 (21/21): c=0.05, q=0.15, s=1.512, r=-0.075, test log-loss=0.6805
+columbia: running 10 baselines over 21 held-out waves
+  baselines: wave 1 done (1/21) lr_b1=2s lr_rich=18s cosine=0s recon=0s rf=42s xgboost=27s catboost=51s ebm=172s fm=8s deepfm=16s
+  baselines: wave 2 done (2/21) lr_b1=2s lr_rich=28s cosine=0s recon=0s rf=68s xgboost=47s catboost=51s ebm=103s fm=3s deepfm=10s
+  baselines: wave 3 done (3/21) lr_b1=2s lr_rich=12s cosine=0s recon=0s rf=38s xgboost=27s catboost=47s ebm=64s fm=4s deepfm=24s
+  baselines: wave 4 done (4/21) lr_b1=2s lr_rich=25s cosine=0s recon=0s rf=42s xgboost=29s catboost=74s ebm=92s fm=5s deepfm=26s
+  baselines: wave 5 done (5/21) lr_b1=2s lr_rich=21s cosine=0s recon=0s rf=47s xgboost=43s catboost=73s ebm=14606s fm=2s deepfm=5s
+d5d8107e6: FileNotFoundError(2, 'The system cannot find the path specified')
+  warnings.warn('resource_tracker: %s: %r' % (name, e))
+D:\My Work\Project\twin\.venv\Lib\site-packages\joblib\externals\loky\backend\resource_tracker.py:468: UserWarning: resource_tracker: C:\Users\84797\AppData\Local\Temp\joblib_memmapping_folder_15744_4b6d3d8dd5e3464b9f14e19fac179d66_1f0e0fa6ea9140bf8cdce3530f04852a: FileNotFoundError(2, 'The system cannot find the path specified')
+  warnings.warn('resource_tracker: %s: %r' % (name, e))
+D:\My Work\Project\twin\.venv\Lib\site-packages\joblib\externals\loky\backend\resource_tracker.py:468: UserWarning: resource_tracker: C:\Users\84797\AppData\Local\Temp\joblib_memmapping_folder_15744_097cb9f5feaa4579b41c33c324db88b1_05cfbf2ff4e84211bad4f8e6fdbe0847: FileNotFoundError(2, 'The system cannot find the path specified')
+  warnings.warn('resource_tracker: %s: %r' % (name, e))
+D:\My Work\Project\twin\.venv\Lib\site-packages\joblib\externals\loky\backend\resource_tracker.py:468: UserWarning: resource_tracker: C:\Users\84797\AppData\Local\Temp\joblib_memmapping_folder_15744_cc039daddec8480c9160b0610d02cfc6_a7a070001ac24727aad6bb0e8f224463: FileNotFoundError(2, 'The system cannot find the path specified')
+  warnings.warn('resource_tracker: %s: %r' % (name, e))
+D:\My Work\Project\twin\.venv\Lib\site-packages\joblib\externals\loky\backend\resource_tracker.py:468: UserWarning: resource_tracker: C:\Users\84797\AppData\Local\Temp\joblib_memmapping_folder_15744_eae01e093ff64c7687401ca68ee2e952_da82cdfc07ab4dfca8dd58a7f2d7dcdf: FileNotFoundError(2, 'The system cannot find the path specified')
+  warnings.warn('resource_tracker: %s: %r' % (name, e))

@@ -1,0 +1,156 @@
+[1/4] Nap twin2k ...
+downloading question_catalog.json ...
+downloading wave1_3_response.csv ...
+downloading wave4_response.csv ...
+      2058 nguoi x 596 cau, 1171899 o co tra loi
+[2/4] T2 embedding cau hoi (st:sentence-transformers/all-MiniLM-L6-v2) ...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+      LLM: hf:/kaggle/input/models/qwen-lm/qwen2.5/transformers/14b-instruct/1; toi da 800 loi goi T3 + 1500 loi goi T5
+[3/4] Chay tung che do (moi o duoc du doan ngoai fold) ...
+  == R4: sparse persons ==
+    tuning R4 (inner split of fold 0, 21826 validation cells, 17s): LR C=0.002 (ll 0.6281); MF lambda=30.0, rank=32 (ll 0.6280)
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+    T3 R4 fold 0: 40/80 new calls (40 total, ~6.2s/call, 0 cached, 0 failed)
+    T3 R4 fold 0: 80/80 new calls (80 total, ~4.5s/call, 0 cached, 0 failed)
+    T5 R4 fold 0: 40/94 new calls (120 total, ~3.7s/call, 0 cached, 0 failed)
+    T5 R4 fold 0: 80/94 new calls (160 total, ~3.4s/call, 0 cached, 0 failed)
+    T5 R4 fold 0: 94/94 new calls (174 total, ~3.3s/call, 0 cached, 0 failed)
+  R4 fold 1/5 done in 588s (test cells 44789)
+    T3 R4 fold 1: 40/80 new calls (214 total, ~3.3s/call, 0 cached, 0 failed)
+    T3 R4 fold 1: 80/80 new calls (254 total, ~3.2s/call, 0 cached, 0 failed)
+    T5 R4 fold 1: 40/104 new calls (294 total, ~3.0s/call, 0 cached, 0 failed)
+    T5 R4 fold 1: 80/104 new calls (334 total, ~2.9s/call, 0 cached, 0 failed)
+    T5 R4 fold 1: 104/104 new calls (358 total, ~2.9s/call, 0 cached, 0 failed)
+  R4 fold 2/5 done in 466s (test cells 44781)
+    T3 R4 fold 2: 40/80 new calls (398 total, ~2.9s/call, 0 cached, 0 failed)
+    T3 R4 fold 2: 80/80 new calls (438 total, ~2.9s/call, 0 cached, 0 failed)
+    T5 R4 fold 2: 40/100 new calls (478 total, ~2.8s/call, 0 cached, 0 failed)
+    T5 R4 fold 2: 80/100 new calls (518 total, ~2.8s/call, 0 cached, 0 failed)
+    T5 R4 fold 2: 100/100 new calls (538 total, ~2.8s/call, 0 cached, 0 failed)
+  R4 fold 3/5 done in 458s (test cells 44766)
+    T3 R4 fold 3: 40/80 new calls (578 total, ~2.8s/call, 0 cached, 0 failed)
+    T3 R4 fold 3: 80/80 new calls (618 total, ~2.8s/call, 0 cached, 0 failed)
+    T5 R4 fold 3: 40/102 new calls (658 total, ~2.8s/call, 0 cached, 0 failed)
+    T5 R4 fold 3: 80/102 new calls (698 total, ~2.7s/call, 0 cached, 0 failed)
+    T5 R4 fold 3: 102/102 new calls (720 total, ~2.7s/call, 0 cached, 0 failed)
+  R4 fold 4/5 done in 491s (test cells 44755)
+    T3 R4 fold 4: 40/80 new calls (760 total, ~2.8s/call, 0 cached, 0 failed)
+    T3 R4 fold 4: 80/80 new calls (800 total, ~2.8s/call, 0 cached, 0 failed)
+    T5 R4 fold 4: 40/100 new calls (840 total, ~2.7s/call, 0 cached, 0 failed)
+    T5 R4 fold 4: 80/100 new calls (880 total, ~2.7s/call, 0 cached, 0 failed)
+    T5 R4 fold 4: 100/100 new calls (900 total, ~2.7s/call, 0 cached, 0 failed)
+  R4 fold 5/5 done in 444s (test cells 44774)
+    selection R4: kappa by fold {0: 100.0, 1: 100.0, 2: 100.0, 3: 100.0, 4: 100.0}, omega by fold {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0}
+  == R5: new persons (demographics only) ==
+    tuning R5 (inner split of fold 0, 22216 validation cells, 15s): LR C=0.002 (ll 0.6354); MF rejected (best ll 0.6355 >= LR): B2 = LR
+    T3 R5 fold 0: 40/80 new calls (940 total, ~2.6s/call, 0 cached, 0 failed)
+    T3 R5 fold 0: 80/80 new calls (980 total, ~2.5s/call, 0 cached, 0 failed)
+    T5 R5 fold 0: 40/105 new calls (1020 total, ~2.5s/call, 0 cached, 0 failed)
+    T5 R5 fold 0: 80/105 new calls (1060 total, ~2.4s/call, 0 cached, 0 failed)
+    T5 R5 fold 0: 105/105 new calls (1085 total, ~2.4s/call, 0 cached, 0 failed)
+  R5 fold 1/5 done in 219s (test cells 45589)
+    T3 R5 fold 1: 40/80 new calls (1125 total, ~2.4s/call, 0 cached, 0 failed)
+    T3 R5 fold 1: 80/80 new calls (1165 total, ~2.3s/call, 0 cached, 0 failed)
+    T5 R5 fold 1: 40/106 new calls (1205 total, ~2.3s/call, 0 cached, 0 failed)
+    T5 R5 fold 1: 80/106 new calls (1245 total, ~2.3s/call, 0 cached, 0 failed)
+    T5 R5 fold 1: 106/106 new calls (1271 total, ~2.2s/call, 0 cached, 0 failed)
+  R5 fold 2/5 done in 228s (test cells 45581)
+    T3 R5 fold 2: 40/80 new calls (1311 total, ~2.2s/call, 0 cached, 0 failed)
+    T3 R5 fold 2: 80/80 new calls (1351 total, ~2.1s/call, 0 cached, 0 failed)
+    T5 R5 fold 2: 40/96 new calls (1391 total, ~2.1s/call, 0 cached, 0 failed)
+    T5 R5 fold 2: 80/96 new calls (1431 total, ~2.1s/call, 0 cached, 0 failed)
+    T5 R5 fold 2: 96/96 new calls (1447 total, ~2.1s/call, 0 cached, 0 failed)
+  R5 fold 3/5 done in 210s (test cells 45566)
+    T3 R5 fold 3: 40/80 new calls (1487 total, ~2.1s/call, 0 cached, 0 failed)
+    T3 R5 fold 3: 80/80 new calls (1527 total, ~2.0s/call, 0 cached, 0 failed)
+    T5 R5 fold 3: 40/94 new calls (1567 total, ~2.0s/call, 0 cached, 0 failed)
+    T5 R5 fold 3: 80/94 new calls (1607 total, ~2.0s/call, 0 cached, 0 failed)
+    T5 R5 fold 3: 94/94 new calls (1621 total, ~2.0s/call, 0 cached, 0 failed)
+  R5 fold 4/5 done in 195s (test cells 45555)
+    T3 R5 fold 4: 40/80 new calls (1661 total, ~2.0s/call, 0 cached, 0 failed)
+    T3 R5 fold 4: 80/80 new calls (1701 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R5 fold 4: 40/99 new calls (1741 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R5 fold 4: 80/99 new calls (1781 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R5 fold 4: 99/99 new calls (1800 total, ~1.9s/call, 0 cached, 0 failed)
+  R5 fold 5/5 done in 201s (test cells 45574)
+    selection R5: kappa by fold {0: 100.0, 1: 100.0, 2: 100.0, 3: 100.0, 4: 100.0}, omega by fold {0: 0.1, 1: 0.1, 2: 0.1, 3: 0.1, 4: 0.1}
+  == R6: cold items (few answers) ==
+    tuning R6 (inner split of fold 0, 192575 validation cells, 17s): LR C=0.002 (ll 0.7658); MF lambda=30.0, rank=16 (ll 0.7607)
+    T5 R6 fold 0: 40/99 new calls (1840 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 0: 80/99 new calls (1880 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 0: 99/99 new calls (1899 total, ~1.9s/call, 0 cached, 0 failed)
+  R6 fold 1/5 done in 209s (test cells 237699)
+    T5 R6 fold 1: 40/102 new calls (1939 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 1: 80/102 new calls (1979 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 1: 102/102 new calls (2001 total, ~1.9s/call, 0 cached, 0 failed)
+  R6 fold 2/5 done in 219s (test cells 232247)
+    T5 R6 fold 2: 40/103 new calls (2041 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 2: 80/103 new calls (2081 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 2: 103/103 new calls (2104 total, ~1.9s/call, 0 cached, 0 failed)
+  R6 fold 3/5 done in 205s (test cells 231523)
+    T5 R6 fold 3: 40/92 new calls (2144 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 3: 80/92 new calls (2184 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 3: 92/92 new calls (2196 total, ~1.9s/call, 0 cached, 0 failed)
+  R6 fold 4/5 done in 209s (test cells 233041)
+    T5 R6 fold 4: 40/104 new calls (2236 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 4: 80/104 new calls (2276 total, ~1.9s/call, 0 cached, 0 failed)
+    T5 R6 fold 4: 104/104 new calls (2300 total, ~2.0s/call, 0 cached, 0 failed)
+  R6 fold 5/5 done in 224s (test cells 234409)
+    selection R6: kappa by fold {0: 10.0, 1: 10.0, 2: 10.0, 3: 10.0, 4: 10.0}
+[3b] Twin trung tam: /kaggle/input/models/qwen-lm/qwen2.5/transformers/14b-instruct/1 tinh chinh (QLoRA) cho tung che do ...
+    twin-FT R4: 5803 training / 697 validation episodes (inner R4 split of fold-0 training cells), 1500 evaluation cells (fold-0 test)
+
+[transformers] [1mQwen2Model LOAD REPORT[0m from: /kaggle/input/models/qwen-lm/qwen2.5/transformers/14b-instruct/1
+Key            | Status     |  | 
+---------------+------------+--+-
+lm_head.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+/usr/local/lib/python3.13/dist-packages/torch/_dynamo/eval_frame.py:1263: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. Starting in PyTorch 2.9, calling checkpoint without use_reentrant will raise an exception. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+      step 50: train loss 0.7384, validation log-loss 0.8011
+      step 100: train loss 0.7691, validation log-loss 0.7287
+      step 150: train loss 1.5949, validation log-loss 0.8865
+      step 200: train loss 0.7186, validation log-loss 0.7162
+      step 250: train loss 0.7303, validation log-loss 0.7699
+      step 300: train loss 0.6636, validation log-loss 0.7001
+      step 350: train loss 0.6764, validation log-loss 0.6882
+      step 400: train loss 0.6633, validation log-loss 0.6896
+/kaggle/working/twin-matching/stage2/src/lrmf_twin/twin_ft.py:229: RuntimeWarning: invalid value encountered in logaddexp
+  return float(np.mean(np.logaddexp(0.0, z) - y * z))
+      step 450: train loss 0.6117, validation log-loss nan
+      step 500: train loss nan, validation log-loss nan
+    twin-FT R4: best step 350, validation log-loss 0.6882, 14419s (4-bit)
+    twin-FT R5: 5817 training / 683 validation episodes (inner R5 split of fold-0 training cells), 1500 evaluation cells (fold-0 test)
+
+[transformers] [1mQwen2Model LOAD REPORT[0m from: /kaggle/input/models/qwen-lm/qwen2.5/transformers/14b-instruct/1
+Key            | Status     |  | 
+---------------+------------+--+-
+lm_head.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Traceback (most recent call last):
+  File "/kaggle/working/twin-matching/stage2/experiments/compare_twin_vs_lr.py", line 525, in <module>
+    main()
+    ~~~~^^
+  File "/kaggle/working/twin-matching/stage2/experiments/compare_twin_vs_lr.py", line 368, in main
+    ft_results[rg] = run_twin_ft(data, E, rg, ctx, results[rg]["selection"]["tuning"], cfg.base, ftc,
+                     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 args.n_sparse, args.n_known, args.k_cold, args.seed, log)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/twin-matching/stage2/src/lrmf_twin/twin_ft.py", line 296, in run_twin_ft
+    fit = train_twin(episodes, cfg, log)
+  File "/kaggle/working/twin-matching/stage2/src/lrmf_twin/twin_ft.py", line 237, in train_twin
+    tok, backbone, quant = load_backbone(cfg)
+                           ~~~~~~~~~~~~~^^^^^
+  File "/kaggle/working/twin-matching/stage2/src/lrmf_twin/twin_ft.py", line 116, in load_backbone
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+  File "/usr/local/lib/python3.13/dist-packages/peft/utils/other.py", line 209, in prepare_model_for_kbit_training
+    param.data = param.data.to(torch.float32)
+                 ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.90 GiB. GPU 0 has a total capacity of 14.56 GiB of which 46.81 MiB is free. Including non-PyTorch memory, this process has 14.51 GiB memory in use. Of the allocated memory 14.23 GiB is allocated by PyTorch, and 155.37 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
