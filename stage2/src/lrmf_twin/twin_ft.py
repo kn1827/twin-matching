@@ -52,15 +52,15 @@ class FTConfig:
     lora_alpha: int = 32
     lora_dropout: float = 0.05
     lr: float = 1e-4                # LoRA
-    lr_head: float = 1e-3           # projections + head + skip
-    warmup_frac: float = 0.06
+    lr_head: float = 3e-4           # projections + head + skip
+    warmup_frac: float = 0.03
     batch_size: int = 16            # micro batch
     accum: int = 2                  # effective batch = batch_size * accum
     max_steps: int = 1000           # optimizer steps
-    eval_every: int = 100
+    eval_every: int = 25           # v0.6: 100 steps took 75 min on a T4 (7B); evaluate often
     patience: int = 4
     max_minutes: float = 18.0       # wall-clock limit of the training loop
-    max_len: int = 256
+    max_len: int = 192
     n_train: int = 16000
     n_val: int = 1500
     n_eval: int = 2000
@@ -157,13 +157,14 @@ class TwinModel(torch.nn.Module):
             with torch.no_grad():                          # start at the LR prediction
                 self.skip.weight.copy_(torch.tensor([[1.0, 0.0]]))
                 self.skip.bias.zero_()
+        self.norm = torch.nn.LayerNorm(hidden)            # v0.6: raw LLM hidden states are O(100): unstable head
         self.head = torch.nn.Linear(hidden, 1)
         with torch.no_grad():                              # the LLM part starts at 0 and has to earn its weight
             self.head.weight.zero_()
             self.head.bias.zero_()
 
     def heads(self):
-        return [m for m in (getattr(self, n, None) for n in ("proj_u", "proj_v", "proj_s", "skip", "head"))
+        return [m for m in (getattr(self, n, None) for n in ("proj_u", "proj_v", "proj_s", "skip", "norm", "head"))
                 if m is not None]
 
     def forward(self, input_ids, attention_mask, u=None, v=None, s=None):
@@ -182,7 +183,7 @@ class TwinModel(torch.nn.Module):
         hidden = out.last_hidden_state if hasattr(out, "last_hidden_state") else out[0]
         last = mask.sum(1) - 1
         h = hidden[torch.arange(hidden.shape[0], device=hidden.device), last].float()
-        z = self.head(h).squeeze(-1)
+        z = self.head(self.norm(h)).squeeze(-1)
         if self.stats:
             z = z + self.skip(s.float()).squeeze(-1)
         return z
@@ -281,6 +282,20 @@ def _ll(y, z):
     return float(np.mean(np.logaddexp(0.0, z) - y * z))
 
 
+def _cross_checked_platt(zv, y, best_step, fit_platt):
+    """Platt only if it helps on held-out validation halves (v0.6: an in-sample Platt made the step-0 twin,
+    i.e. LR itself, worse than LR on the test cells of R4/R5 -> negative Shapley shares)."""
+    ident = np.array([0.0, 1.0])
+    if best_step == 0 or len(zv) < 200:
+        return ident
+    half = np.arange(len(zv)) % 2 == 0
+    gain = 0.0
+    for a, b in ((half, ~half), (~half, half)):
+        w = fit_platt(1 / (1 + np.exp(-zv[a])), y[a])
+        gain += _ll(y[b], zv[b]) - _ll(y[b], w[0] + w[1] * zv[b])
+    return fit_platt(1 / (1 + np.exp(-zv)), y) if gain > 0 else ident
+
+
 def train_twin(episodes: dict, cfg: FTConfig, log=print) -> dict:
     from lrmf_twin.combine import fit_platt
     t0 = time.time()
@@ -305,7 +320,7 @@ def train_twin(episodes: dict, cfg: FTConfig, log=print) -> dict:
     z0 = _predict(model, tok, episodes["val"], cfg, device)
     best = {"ll": _ll(y_val, z0) if len(z0) else math.inf, "step": 0,
             "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()
-                      if any(t in k for t in ("lora_", "proj_", "skip", "head"))}}
+                      if any(t in k for t in ("lora_", "proj_", "skip", "norm", "head"))}}
     log(f"      step 0 (= LR / skip only): validation log-loss {best['ll']:.4f}")
     curve = [{"step": 0, "val_logloss": best["ll"]}]
     bad, step, micro, skipped, reason = 0, 0, 0, 0, "max_steps"
@@ -343,7 +358,7 @@ def train_twin(episodes: dict, cfg: FTConfig, log=print) -> dict:
                 if ll < best["ll"] - 1e-4:
                     best = {"ll": ll, "step": step,
                             "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()
-                                      if any(t in k for t in ("lora_", "proj_", "skip", "head"))}}
+                                      if any(t in k for t in ("lora_", "proj_", "skip", "norm", "head"))}}
                     bad = 0
                 else:
                     bad += 1
@@ -356,7 +371,7 @@ def train_twin(episodes: dict, cfg: FTConfig, log=print) -> dict:
                 break
     model.load_state_dict(best["state"], strict=False)
     zv = _predict(model, tok, episodes["val"], cfg, device)
-    platt = fit_platt(1 / (1 + np.exp(-zv)), y_val) if len(zv) else np.array([0.0, 1.0])
+    platt = _cross_checked_platt(zv, y_val, best["step"], fit_platt)
     evals = episodes["eval"]
     if isinstance(evals, dict):                         # twin study: one evaluation set per memory size
         z_eval = {k: platt[0] + platt[1] * _predict(model, tok, ex, cfg, device) for k, ex in evals.items()}

@@ -32,29 +32,29 @@ from pathlib import Path
 # ============================== CẤU HÌNH ==============================
 # Một tài khoản Kaggle; chạy bao nhiêu phiên 12 giờ cũng được nhờ resume (checkpoint từng chế độ).
 DATASETS = ["twin2k", "gss", "movielens"]          # thứ tự chạy
-REGIMES = "R1,R2,R3,R4,R5,R6"                      # R3 tự để trống trên Twin-2K (không có đợt)
+REGIMES = "R2,R4,R6"                               # v0.6: chỉ các chế độ twin có thể đóng góp (R1 ≈ 0 ở v0.4); đủ để thử phương án
 LLM_MODEL = "Qwen/Qwen2.5-14B-Instruct"            # T3 / T5 zero-shot (4-bit tự bật); tự dùng Kaggle Model nếu có
-FT_MODEL = "Qwen/Qwen2.5-7B-Instruct"              # twin trung tâm (QLoRA 4-bit, các sửa ổn định của v0.4)
+FT_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"            # v0.6: 7B chỉ được ~100 bước/90 phút trên T4; 1.5B học được vài trăm bước
 T5_VARIANTS = "a"                                  # a = twin zero-shot độc lập; "ab" thêm ablation twin thấy nền
 FT = True                                          # twin trung tâm (twin_ft.py)
-FT_STEPS = 1500                                    # bước tối ưu tối đa; dừng sớm theo log-loss kiểm định
-FT_TRAIN = 20000                                   # episode huấn luyện mỗi chế độ
-FT_EVAL = 3000                                     # ô đánh giá (fold 0) mỗi chế độ
+FT_STEPS = 400                                     # bước tối ưu tối đa; dừng sớm theo log-loss kiểm định
+FT_TRAIN = 6000                                    # episode huấn luyện mỗi chế độ
+FT_EVAL = 2000                                     # ô đánh giá (fold 0) mỗi chế độ
 FT_BATCH = 8                                       # micro batch; batch hiệu dụng = FT_BATCH x FT_ACCUM
-FT_ACCUM = 4
-FT_MINUTES = 90                                    # giới hạn huấn luyện mỗi chế độ
-LLM_CELLS = 500                                    # số ô gọi twin T5 zero-shot mỗi chế độ (tầng 2)
-N_SPARSE = 400                                     # số người thưa (R4) / người mới (R5)
-BOOTSTRAP = 1000                                   # bootstrap theo người cho CI
+FT_ACCUM = 2                                       # batch hiệu dụng 16
+FT_MINUTES = 35                                    # giới hạn huấn luyện mỗi chế độ
+LLM_CELLS = 300                                    # số ô gọi twin T5 zero-shot mỗi chế độ (tầng 2)
+N_SPARSE = 200                                     # số người thưa (R4) / người mới (R5)
+BOOTSTRAP = 300                                    # bootstrap theo người cho CI
 HF_BATCH = 8                                       # số prompt mỗi lô generate
 TIME_BUDGET_H = 11.3                               # một phiên: quá mốc này thì dừng gọn, chờ resume
 TWIN = True                                        # twin cá nhân: mỗi người một twin, đo độ trung thành (twin_study.py)
-TWIN_PANEL = 150                                   # số người panel twin mỗi bộ dữ liệu
-TWIN_K = "0,10,50,all"                             # đường cập nhật: cỡ bộ nhớ twin
+TWIN_PANEL = 80                                    # số người panel twin mỗi bộ dữ liệu
+TWIN_K = "0,10,all"                                # đường cập nhật: cỡ bộ nhớ twin
 EXTRA_ARGS = {                                     # tham số riêng từng bộ dữ liệu
     "twin2k": [],
-    "gss": ["--gss-year-min", "2000", "--gss-max-items", "600"],
-    "movielens": ["--ml-min-ratings", "20", "--max-feat-items", "800"],
+    "gss": ["--gss-year-min", "2000", "--gss-max-items", "600", "--max-persons", "8000"],
+    "movielens": ["--ml-min-ratings", "20", "--max-feat-items", "800", "--max-persons", "3000"],
 }
 # Biến môi trường ghi đè (notebook đặt các biến này): LRMF_DATASETS, LRMF_REGIMES, LRMF_LLM_MODEL, LRMF_FT_MODEL,
 # LRMF_T5, LRMF_LLM_CELLS, LRMF_N_SPARSE, LRMF_BOOTSTRAP, LRMF_HF_BATCH_SIZE, LRMF_FT, LRMF_FT_STEPS, LRMF_FT_TRAIN,

@@ -59,6 +59,8 @@ def _panel(data: SurveyData, Y4, cfg: TwinStudyConfig, rng) -> tuple[np.ndarray,
         retest_items = (~np.isnan(Y4)).any(0)
         cand_hold = obs & retest_items[None, :]
         ok = (cand_hold.sum(1) >= 10) & ((obs & ~cand_hold).sum(1) >= cfg.min_answers)
+        if ok.sum() < 5:                   # too few repeated questions (e.g. an item subset): random hold-out
+            return _panel(data, None, cfg, rng)
         persons = rng.choice(np.flatnonzero(ok), min(cfg.n_panel, int(ok.sum())), replace=False)
         hold[persons] = cand_hold[persons]
     else:

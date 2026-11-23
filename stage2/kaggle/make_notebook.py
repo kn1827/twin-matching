@@ -52,19 +52,19 @@ Qwen2.5 (transformers) 14b-instruct và 7b-instruct.
 # 3. Cấu hình (để nguyên = giá trị mặc định trong kaggle/run_full.py)
 import os
 os.environ["LRMF_DATASETS"] = "twin2k,gss,movielens"
-os.environ["LRMF_REGIMES"] = "R1,R2,R3,R4,R5,R6"
+os.environ["LRMF_REGIMES"] = "R2,R4,R6"
 os.environ["LRMF_LLM_MODEL"] = "Qwen/Qwen2.5-14B-Instruct"    # T3 / T5 zero-shot (4-bit)
-os.environ["LRMF_FT_MODEL"] = "Qwen/Qwen2.5-7B-Instruct"      # twin trung tâm (QLoRA)
-os.environ["LRMF_FT_TRAIN"] = "20000"   # episode huấn luyện mỗi chế độ (mô phỏng chế độ trên fold 0)
-os.environ["LRMF_FT_EVAL"] = "3000"     # ô đánh giá mỗi chế độ
-os.environ["LRMF_FT_MINUTES"] = "90"    # giới hạn huấn luyện mỗi chế độ
-os.environ["LRMF_LLM_CELLS"] = "500"    # ô gọi twin zero-shot mỗi chế độ (tầng 2)
-os.environ["LRMF_N_SPARSE"] = "400"     # người thưa (R4) / người mới (R5)
-os.environ["LRMF_BOOTSTRAP"] = "1000"
+os.environ["LRMF_FT_MODEL"] = "Qwen/Qwen2.5-1.5B-Instruct"      # twin trung tâm (QLoRA)
+os.environ["LRMF_FT_TRAIN"] = "6000"   # episode huấn luyện mỗi chế độ (mô phỏng chế độ trên fold 0)
+os.environ["LRMF_FT_EVAL"] = "2000"     # ô đánh giá mỗi chế độ
+os.environ["LRMF_FT_MINUTES"] = "35"    # giới hạn huấn luyện mỗi chế độ
+os.environ["LRMF_LLM_CELLS"] = "300"    # ô gọi twin zero-shot mỗi chế độ (tầng 2)
+os.environ["LRMF_N_SPARSE"] = "200"     # người thưa (R4) / người mới (R5)
+os.environ["LRMF_BOOTSTRAP"] = "300"
 os.environ["LRMF_TIME_BUDGET_H"] = "11.3"   # mỗi phiên; phần chưa xong chạy tiếp ở phiên resume
 os.environ["LRMF_TWIN"] = "1"           # twin cá nhân: mỗi người một twin, độ trung thành so với test-retest
-os.environ["LRMF_TWIN_PANEL"] = "150"   # số người panel twin mỗi bộ dữ liệu
-os.environ["LRMF_TWIN_K"] = "0,10,50,all"   # đường cập nhật theo cỡ bộ nhớ
+os.environ["LRMF_TWIN_PANEL"] = "80"   # số người panel twin mỗi bộ dữ liệu
+os.environ["LRMF_TWIN_K"] = "0,10,all"   # đường cập nhật theo cỡ bộ nhớ
 # os.environ["LRMF_RESUME_FROM"] = "/kaggle/input/<output phien truoc>/result"   # nếu không tự tìm thấy
 # os.environ["LRMF_KAGGLE_DRYRUN"] = "1"   # bật để thử nhanh cơ chế (LLM mock, mô hình tí hon, vài phút)
 """),

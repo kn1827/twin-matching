@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lrmf-twin"
-version = "0.5.0"
+version = "0.6.0"
 description = "Twin that corrects the residual of a frozen LR + MF base, compared with logistic regression"
 readme = "README.md"
 requires-python = ">=3.10"

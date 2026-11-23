@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--ft-val", type=int, default=1500)
     ap.add_argument("--ft-eval", type=int, default=2000, help="số ô đánh giá (fold 0) mỗi chế độ")
     ap.add_argument("--ft-batch", type=int, default=16)
-    ap.add_argument("--ft-max-len", type=int, default=256)
+    ap.add_argument("--ft-max-len", type=int, default=192)
     ap.add_argument("--ft-accum", type=int, default=2, help="tich luy gradient (batch hieu dung = ft-batch x ft-accum)")
     ap.add_argument("--ft-minutes", type=float, default=18.0, help="gioi han thoi gian huan luyen moi che do (phut)")
     ap.add_argument("--ft-no-stats", action="store_true", help="ablation: twin khong nhan logit LR/B2")
@@ -633,7 +633,7 @@ def run_twin_part(args, data, E, results, cfg, ckpt_dir, out_dir, deadline, log)
         if args.ft:
             from lrmf_twin.twin_ft import FTConfig
             ftc = FTConfig(model=args.ft_model, max_steps=args.ft_steps, n_train=args.ft_train, n_val=args.ft_val,
-                           batch_size=args.ft_batch, accum=args.ft_accum, max_len=max(args.ft_max_len, 320),
+                           batch_size=args.ft_batch, accum=args.ft_accum, max_len=max(args.ft_max_len, 256),
                            max_minutes=args.ft_minutes, stat_tokens=not args.ft_no_stats, seed=args.seed, top_k=8)
         log(f"[6] Twin ca nhan: panel {args.twin_panel} nguoi, duong cap nhat k = {args.twin_k}, engine "
             f"{args.ft_model if args.ft else 'thong ke (khong --ft)'}"

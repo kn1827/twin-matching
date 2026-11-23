@@ -3,6 +3,19 @@
 Ghi mọi chỗ bản hiện thực lệch khỏi thiết kế "Twin sửa phần dư của nền LR + MF", kèm lý do. Nhãn **[đề xuất]**,
 **[quy ước]** dùng như trong đặc tả.
 
+## lrmf_twin 0.6.0 — twin tinh chỉnh học được trong ngân sách; lượt thử nhỏ (23/11/2026)
+
+Lượt Kaggle v0.4 (22/11): twin tinh chỉnh (Qwen2.5-7B QLoRA) chỉ chạy ~100 bước trong 90 phút (~45 s/bước trên T4),
+đánh giá đầu tiên ở bước 100 rơi vào lúc hết warmup nên tệ hơn LR → checkpoint tốt nhất = bước 0 = LR, Shapley 50%
+(R1/R2), âm ở R4/R5 do Platt học trong mẫu kiểm định làm LR xấu đi.
+
+- Đánh giá mỗi 25 bước (thay 100), warmup 3%, max_len 192; LayerNorm trước head (hidden state thô của LLM cỡ
+  hàng trăm làm head nhảy), lr head 3e-4.
+- Platt chỉ dùng khi bước tốt nhất > 0 và thắng trên hai nửa kiểm định chéo; nếu không twin = đúng LR (không còn
+  Shapley âm do hiệu chuẩn).
+- Kaggle thu nhỏ để thử phương án: R2, R4, R6; twin 1.5B, 400 bước, 6.000 episode, 35 phút/chế độ; 300 ô T5;
+  GSS 8.000 người, MovieLens 3.000 người; panel twin 80 người, k = 0, 10, all.
+
 ## lrmf_twin 0.5.0 — twin cá nhân đầy đủ tính chất: mỗi người một twin, đo độ trung thành (22/11/2026)
 
 Trước 0.5 "twin" chỉ là một LLM tinh chỉnh chấm điểm ô người × câu, đánh giá bằng AUC/log-loss gộp: đó là thước đo
