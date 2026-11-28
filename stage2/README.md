@@ -1,122 +1,118 @@
-# Stage 2: twin trung tâm trên nền LR + MF
+# Stage 2: hội thoại giữa các twin (twin conversation framework)
 
-> Chuyển từ gốc repo vào `stage2/` (19/11/2026). Chạy mọi lệnh dưới đây từ `stage2/` (dữ liệu, cache và kết quả
-> nằm ở `stage2/data/` và `stage2/result/`). Stage 1 ở `../stage1/`.
+> Chạy mọi lệnh từ `stage2/`. Stage 1 ở `../stage1/` (bộ đọc Speed Dating và a⁰).
 
-Twin là một LLM tinh chỉnh (LoRA / QLoRA) và là **bộ dự đoán chính** cho mỗi ô người × câu. LR và MF không còn
-là nền để twin sửa phần dư. Chúng là đầu vào của twin: logit LR và logit LR + MF đi vào dưới dạng token mềm kèm
-kết nối tắt, nhân tử MF đi vào dưới dạng token người / câu, cùng với văn bản (nhân khẩu, top-k câu trả lời của
-chính người, câu hỏi). Đường "twin zero-shot + kết hợp T5–T9" của đề cương gốc được giữ làm ablation. Kiến trúc,
-cách đo % đóng góp, lịch sử thực nghiệm, thay đổi so với đề cương: [reports/lrmf_twin_vai_tro.md](reports/lrmf_twin_vai_tro.md).
+Mục tiêu: chứng minh việc hai twin trao đổi thông tin trong một buổi hẹn mô phỏng làm tăng độ chính xác dự đoán
+quyết định `dec` và ghép đôi `match` trên Speed Dating. Framework không gắn với một thiết kế twin: twin nào đáp ứng
+giao kèo trong [src/twinconv/contract.py](src/twinconv/contract.py) cũng chạy được.
 
-```
- văn bản (nhân khẩu, top-k câu trả lời T4, câu hỏi) ─┐
- logit LR, logit B2 = LR + MF (T1)  ── token + tắt ──┼──► LLM_LoRA ──► head ──► z = w_s·s + head(...) ──► Platt ──► p̂
- nhân tử MF u_p, v_j (câu mới: T2 sinh v_j)  ─ token ┘     w_s khởi tạo (1, 0), head khởi tạo 0: bước 0 = LR
-```
+## Kiến trúc
 
-Ba bộ dữ liệu, cùng giao diện (người × câu + văn bản câu hỏi) và cùng sáu chế độ:
+Sơ đồ sinh bằng `python reports/make_architecture.py` (ghi `reports/img/gnwt_architecture.svg` và
+[reports/gnwt_architecture.html](reports/gnwt_architecture.html)).
 
-| Chế độ | Twin-2K-500 | GSS 2000–2024 | MovieLens-1M |
-|---|---|---|---|
-| R1 dày (ô ngẫu nhiên) | có | có | có |
-| R2 câu mới (không câu trả lời nào) | có | có | có (phim mới) |
-| R3 đợt khuyết (khối câu × đợt) | **trống** (không có đợt) | có (câu × năm) | có (phim × quý) |
-| R4 người thưa (10 câu đã biết) | có | có | có |
-| R5 người mới (chỉ nhân khẩu) | có | có | có |
-| R6 câu lạnh (5 câu trả lời) | có | có | có |
+![Kiến trúc GNWT-TM](reports/img/gnwt_architecture.svg)
 
-```
-twin_ft.py                      TWIN TRUNG TÂM: LLM LoRA/QLoRA, token thống kê (logit LR, B2) + kết nối tắt,
-                                token MF, episode mô phỏng chế độ, dừng sớm + Platt trên kiểm định, tiến trình con
-data/twin2k.py, gss.py,         T0 tải + nhị phân hoá + cache (Twin-2K: HF; GSS: NORC Stata, 36.055 người ×
-data/movielens.py               380 câu; MovieLens-1M: 6.040 user × 3.043 phim); regimes.py: fold R1–R6
-t1_base.py, tuning.py           T1 LR theo câu + MF (L-BFGS, GPU nếu có): đầu vào của twin và baseline LR;
-                                C, λ, hạng học trên kiểm định lồng; MF chỉ nhận khi thắng LR
-t2_encoder.py                   T2 embedding câu hỏi → kernel ridge → tham số câu (câu mới/lạnh), co Bühlmann κ
-t3_prior.py, t4_retrieval.py    T3 tiền nghiệm LLM cho người thưa (ω cross-fit); T4 truy hồi top-k câu của người
-t5_twin.py, llm.py              twin zero-shot T5a/T5b (ablation); client transformers (hf:) / Ollama / OpenAI / mock
-combine.py                      T6 trực giao hoá, T7 cổng, T8 super learner, T9 Platt (đường đề cương gốc, B5–B9)
-metrics.py                      AUC, log-loss, Brier, bootstrap theo người, LR test, Shapley
-baselines.py                    LR theo câu, LR văn bản cho câu mới, trung bình câu
-kaggle/                         run_full.py (ba bộ dữ liệu, resume), twin_lrmf_kaggle.ipynb, make_notebook.py
-```
+- **Stage 1** tạo a⁰(i→j), a⁰(j→i); **Stage 3** mới là khung, nhận P(match) từ bộ đọc ra, chưa chọn thuật toán.
+  Nhãn thật (dec, match, rating sau hẹn) chỉ đi tới khâu đánh giá.
+- **Hai twin không gọi nhau** và không đọc hồ sơ của nhau. Mỗi bên có hồ sơ riêng, niềm tin riêng về đối phương
+  (lúc đầu chỉ biết tuổi, chủng tộc, ngành) và thiện cảm a_t riêng. Thứ duy nhất đi qua giữa hai bên là các `Act`
+  (GREET, ASK, ANSWER, DISCLOSE, DISCUSS) trong kênh hội thoại của engine; mọi `Act` được phát tới cả hai twin.
+- **Giá trị thật thắng**: mục người thật đã trả lời thì kênh đọc thẳng từ hồ sơ, không gọi twin. Twin chỉ đoán mục
+  thiếu, chọn lượt (khi có L2 và `--policy twin`) và thẩm định đối phương cuối mỗi vòng. Thẩm định cho P(dec), kéo
+  a_t từ a⁰ (κ⁺ / κ⁻); a_t không giảm thì vòng sau được hỏi mục sâu hơn.
+- **Hai bộ xử lý quanh mỗi twin** ([src/twinconv/adapter.py](src/twinconv/adapter.py)); twin của người khác giữ nguyên:
+  - `InputProcessor`: chỉ cho qua mục public và mục đã nghe (không bao giờ mục thẩm định hay nhãn), ánh xạ Item
+    sang câu hỏi và options, rồi đưa về định dạng gốc của twin: `prompt` (văn bản) hoặc `record` (dict JSON).
+  - `OutputProcessor`: đọc vector xác suất, chữ cái, số trên thang gốc, JSON hoặc văn bản trùng một option, đưa về
+    options của Item và chuẩn hoá Σp = 1. Đầu ra không đọc được thì thành phân phối đều và gắn cờ (ghi trong
+    `manifest.json`).
+  - `AdaptedTwin` ghép twin gốc với `TwinSpec` của nó thành `Twin` mà engine dùng.
 
-## Cài đặt và chạy local
+## Hai twin có sẵn (khác mức nhất)
 
-```bash
-pip install -e ".[dev,hf]"
-```
+| `--twin` | Bài báo | Kiến trúc | Năng lực | Chi phí LLM mỗi buổi hẹn |
+|---|---|---|---|---|
+| `persona` | Argyle et al. 2023, *Political Analysis* (Q1), "Out of One, Many" | prompt backstory ngôi thứ nhất dựng từ câu trả lời của chính người đó; mỗi câu hỏi là một prompt độc lập; xác suất lấy từ token chữ cái của đáp án; không học, không nhớ | L0 | thấp (chỉ các câu thẩm định) |
+| `agent` | Park et al. 2023, UIST '23, "Generative Agents" | memory stream (hồ sơ + mọi lượt + phản tư), truy hồi = recency + importance + relevance, phản tư khi tổng importance vượt ngưỡng, lập kế hoạch đầu buổi hẹn | L0, L1, L2 | cao (chấm importance mỗi ký ức, phản tư, kế hoạch, chọn lượt) |
+| `both` | chạy lần lượt cả hai với cùng LLM, cùng buổi hẹn, cùng chính sách | | | |
 
-```bash
-python experiments/compare_twin_vs_lr.py --quick --llm mock --ft --ft-model tiny-random
-```
+Thêm thiết kế mới không cần sửa twin:
 
-Lệnh trên là chạy khô không cần GPU (tiny-random không phải LLM thật, chỉ để kiểm đường chạy). Lượt thật:
+1. Giữ twin như nó đang có. Nó chỉ cần một hàm `answer(x, options)`; các hàm `appraise`, `speak`, `observe`,
+   `reset` là tuỳ chọn.
+2. Khai báo một `TwinSpec`: định dạng vào, định dạng ra, thang đo gốc, năng lực L0/L1/L2.
+3. Đăng ký trong [src/twinconv/twins/__init__.py](src/twinconv/twins/__init__.py).
 
-```bash
-python experiments/compare_twin_vs_lr.py --dataset gss --llm hf:Qwen/Qwen2.5-7B-Instruct --ft --ft-model Qwen/Qwen2.5-7B-Instruct
-```
+Ví dụ một twin lạ (đọc dict, trả `{"score": 4}` trên thang 1–5) là `ScoreTwin` trong
+[tests/test_twinconv.py](tests/test_twinconv.py).
 
-- `--dataset twin2k|gss|movielens`, `--regimes R1,...`; `--llm none` bỏ T3/T5 zero-shot; `--llm ollama:<model>`,
-  `--llm openai:<model>` (`LRMF_LLM_BASE_URL`, `LRMF_LLM_API_KEY`).
-- Twin trung tâm: `--ft`, `--ft-model`, `--ft-steps`, `--ft-train`, `--ft-val`, `--ft-eval`, `--ft-batch`,
-  `--ft-accum`, `--ft-minutes`; `--ft-no-stats` là ablation twin không thấy logit LR/B2.
-- Resume: `--state-dir <thư mục>` lưu checkpoint từng chế độ (phần thống kê và phần twin), chạy lại sẽ bỏ qua phần
-  đã xong; `--llm-cache` đặt nơi cache LLM.
-- Kết quả: `result/<thời điểm>_<bộ dữ liệu>/` (hoặc `result/<bộ dữ liệu>_<tag>/` khi resume) gồm `summary.md`,
-  `overview.json`, `tests.json`; bảng in ra màn hình, trong đó bảng "DONG GOP CUA TWIN TRUNG TAM" cho mỗi chế độ:
-  twin vs LR, stack {LR, twin}, LR test, Shapley % đóng góp (50% = twin chỉ chép LR; > 50% = twin thêm thông tin).
-- Mọi hệ số (C, λ, hạng, κ, ω, hiệu chuẩn, offset, số bước tinh chỉnh) học trên log-loss kiểm định; giá trị đã chọn
-  in ra màn hình và ghi trong `tests.json` / `overview.json`.
+## Quy tắc thông tin
 
-## Twin cá nhân (`--twin`)
+- Twin biết toàn bộ hồ sơ trước buổi hẹn của **chính người mình**. Về đối phương, lúc đầu chỉ biết mục `public`
+  (tuổi, chủng tộc, ngành học); mọi mục khác chỉ đến qua hội thoại khi đối phương nói ra.
+- Mục người thật đã trả lời thì nói đúng giá trị thật (`source = observed`); mục chưa có thì twin suy ra.
+- Rating sau buổi hẹn, `dec`, `match` không bao giờ đi vào twin; twin tự trả lời các mục thẩm định (`app_*`).
+- Mục sâu (tiêu chí chọn bạn đời) chỉ được nói khi tầng Social Penetration cho phép (tầng tăng khi thiện cảm không giảm).
 
-Mỗi người có một `PersonTwin` ([src/lrmf_twin/twin_person.py](src/lrmf_twin/twin_person.py)) gồm danh tính, bộ
-nhớ câu trả lời, trạng thái (a_p, c_p, u_p) và nhật ký cập nhật. Phần dùng chung `TwinPopulation` được đóng băng,
-cùng với engine LLM. `observe()` + `refresh()` cập nhật twin mà không huấn luyện lại. `ask()` / `sample()` trả lời.
-Registry lưu được và nạp lại được.
+## Chạy
 
-```python
-from lrmf_twin.twin_person import load_registry
-from lrmf_twin.twin_ft import TwinEngine
-pop, twins = load_registry(run_dir / "twins", data)
-engine = TwinEngine(run_dir / "twins" / "engine.pt")
-t = twins[0]
-t.ask(pop, [12, 40], engine)                # P(câu trả lời đích) của người này
-t.observe(12, value=3, item=data.items[12])  # người trả lời thêm một câu
-pop.refresh([t])                             # twin cập nhật, không mô hình nào được khớp lại
-```
-
-`--twin` chạy nghiên cứu twin ([src/lrmf_twin/twin_study.py](src/lrmf_twin/twin_study.py)). Trên Twin-2K, panel
-người được giữ lại đúng các câu lặp lại ở đợt 4. Đường cập nhật đi qua `--twin-k 0,10,50,all`. Độ trung thành
-([src/lrmf_twin/twin_fidelity.py](src/lrmf_twin/twin_fidelity.py)) gồm:
-
-- accuracy theo người, và accuracy chia cho trần test-retest của chính người đó;
-- tương quan giữa người, tỉ lệ phân tán, mức khuôn mẫu;
-- méo mó cấp mẫu, chênh lệch giữa các nhóm nhân khẩu, tự nhất quán, ρ².
-
-Kết quả nằm ở `twin_study.json`, `twin_study_cells.csv.gz` và `twins/`. Hai bảng "TWIN CA NHAN" được in ra màn
-hình. Không có `--ft` thì chỉ chạy các engine thống kê (B0, LR, B2).
-
-## Chạy full trên Kaggle (một tài khoản, resume)
-
-1. Import [kaggle/twin_lrmf_kaggle.ipynb](kaggle/twin_lrmf_kaggle.ipynb) (File → Import Notebook), bật GPU T4 x2 và
-   Internet On, Save & Run All. Notebook clone repo và chạy [kaggle/run_full.py](kaggle/run_full.py): ba bộ dữ liệu
-   × R1–R6; T3/T5 zero-shot Qwen2.5-14B-Instruct (4-bit), twin trung tâm Qwen2.5-7B-Instruct (QLoRA).
-2. Mỗi chế độ được checkpoint ngay khi xong vào `/kaggle/working/result/lrmf_state/`. Gần hết 11,3 giờ, script dừng
-   gọn, ghi kết quả tới đó và in `CHUA XONG`.
-3. Phiên sau: Add Input → output của phiên trước → Save & Run All. Script tự tìm `/kaggle/input/**/lrmf_state` và
-   chạy tiếp; lặp tới khi in `XONG TOAN BO`. Kết quả: `/kaggle/working/result/` (`overall_*.md|csv`) và
-   `result_bundle.zip`.
-
-Cấu hình nằm ở đầu `run_full.py` và ghi đè được bằng biến môi trường `LRMF_*`. Sau khi sửa
-`kaggle/make_notebook.py`, sinh lại notebook bằng `python kaggle/make_notebook.py`.
-
-## Kiểm thử
-
-```bash
+```powershell
+pip install -e ".[dev]"            # thêm ".[hf]" cho --llm hf:..., ".[st]" cho --embed st:...
 python -m pytest
+python experiments/run_conversation.py --twin both --llm mock --waves 1,2,3 --max-dyads 6
+python experiments/run_conversation.py --twin persona --llm hf:Qwen/Qwen2.5-7B-Instruct --waves all --max-dyads 0
+python experiments/run_conversation.py --twin agent --llm openai:gpt-4o-mini --policy twin
 ```
 
-Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).
+| Tuỳ chọn | Giá trị |
+|---|---|
+| `--twin` | `persona`, `agent`, `both` |
+| `--llm` | `mock` (không phải LLM, chỉ kiểm đường chạy), `hf:<model>`, `openai:<model>` (TWINCONV_LLM_BASE_URL, TWINCONV_LLM_API_KEY / OPENAI_API_KEY), `ollama:<model>` |
+| `--policy` | `penetration` (mặc định, giống nhau cho mọi twin: chọn hỏi / kể / bàn về mục giảm bất định nhiều nhất trong tầng hiện tại), `random`, `twin` (twin có L2 tự chọn lượt) |
+| `--rounds` | số vòng (mặc định `session.rounds_T` trong `config/params.yaml`) |
+| `--waves`, `--max-dyads` | đợt cần chạy, số buổi hẹn mỗi đợt (0 = tất cả) |
+| `--embed` | bộ nhúng ký ức của `agent`: `hash` (mặc định, không cần thư viện) hoặc `st:<model>` |
+| `--no-a2b` | bỏ nhánh A2b để tiết kiệm |
+| `--a0` | file cross-fit của Stage 1 (mặc định: file mới nhất trong `stage1/result/cache`) |
+
+Kết quả ở `result/conv_<thời gian>_<twin>/`: `sessions.jsonl` (từng lượt, quỹ đạo thiện cảm), `directed_pairs.csv`,
+`report.md`, `manifest.json` (tham số, thống kê gọi LLM).
+
+## Nhánh đánh giá
+
+| Nhánh | Nội dung |
+|---|---|
+| A0 | a⁰ của Stage 1 |
+| A1 | mô hình hồ sơ cặp: hồi quy logistic trên hồ sơ hai người + logit a⁰ |
+| A2a | twin thẩm định một lần, chỉ biết mục public của đối phương |
+| A2b | twin thẩm định một lần, thấy toàn bộ mục public + disclosable ("đổ hết") |
+| A3 | hội thoại: logit a⁰ + logit a_T + dec và like cuối buổi |
+| A4 | giả dược: đặc trưng hội thoại xáo trộn giữa các cặp cùng đợt |
+| A3+A1 | A1 cộng đặc trưng hội thoại |
+
+Giả thuyết: H1 A3 > A2a; H2 A3 ≥ A2b; H3 A3+A1 > A1. Cross-fit leave-one-wave-out (≥ 3 đợt), bootstrap theo người chọn.
+Báo cáo thêm sai số niềm tin về hồ sơ đối phương trước và sau buổi hẹn.
+
+## Mã nguồn
+
+```
+src/twinconv/contract.py      Item, AnswerDist, Act, Ctx, giao kèo Twin (L0/L1/L2), check_twin
+src/twinconv/adapter.py       TwinSpec, InputProcessor, OutputProcessor, AdaptedTwin (hai bộ xử lý quanh twin)
+src/twinconv/text.py          backstory, mô tả đối phương, câu chữ mẫu của người kể (dùng chung)
+src/twinconv/itembank.py      Speed Dating (Columbia, qua bộ đọc Stage 1) → ItemBank + PersonRecord, a⁰, tiên nghiệm quần thể
+src/twinconv/llm.py           một client cho mọi twin: choice_probs (xác suất đáp án) + generate, cache sqlite
+src/twinconv/twins/           twin gốc: persona.py (Argyle 2023), agent.py (Park 2023), mỗi lớp kèm SPEC
+src/twinconv/engine.py        niềm tin về đối phương, chính sách lượt, cập nhật thiện cảm neo a⁰, một buổi hẹn
+src/twinconv/readout.py       các nhánh A0–A4, cross-fit, AUC / log-loss / match AUC, bootstrap
+experiments/run_conversation.py
+tests/test_twinconv.py        bộ xử lý vào/ra, giao kèo cho ba twin (kể cả ScoreTwin lạ), quy tắc thông tin, một buổi hẹn
+reports/make_architecture.py  sinh sơ đồ kiến trúc (HTML + img/gnwt_architecture.svg)
+```
+
+## Giới hạn hiện tại
+
+- Chưa chạy với LLM thật; số liệu với `--llm mock` chỉ chứng minh đường chạy.
+- A1 là hồi quy logistic đơn giản; các baseline mạnh hơn (XGBoost, CatBoost, TabPFN) nằm ở `stage1/experiments/compare_baselines.py`.
+- Kết quả ghi ra JSONL/CSV, chưa ghi vào CSDL `src/gnwt/db/schema.sql`.
+- Cập nhật thiện cảm là bản rút gọn (κ⁺, κ⁻ từ `config/params.yaml`), chưa phải đủ công thức (15)–(19) của đề cương.

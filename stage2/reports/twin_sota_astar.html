@@ -1,0 +1,352 @@
+<title>Twin A* và Q1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; roster table, then one card per paper (SVG + "lấy gì"), then the upgraded v0.8 diagram */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#16202a; --muted:#5b6876; --line:#c9d2db;
+  --accent:#1d5fd1; --accent-soft:#dce7fb; --frozen:#e6e9ed; --warm:#b45309; --warm-soft:#fbead6;
+  --good:#17803d; --bad:#b42318; --rank:#6d28d9; --rank-soft:#ede5fb;
+  --f-display:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#17202a; --fg:#e4eaf0; --muted:#97a4b2; --line:#33404d;
+  --accent:#6ea2ff; --accent-soft:#1c2e4d; --frozen:#25303b; --warm:#f0a35a; --warm-soft:#3a2a18;
+  --good:#4fc27a; --bad:#f2786b; --rank:#b79cff; --rank-soft:#2a2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --panel:#17202a; --fg:#e4eaf0; --muted:#97a4b2; --line:#33404d;
+  --accent:#6ea2ff; --accent-soft:#1c2e4d; --frozen:#25303b; --warm:#f0a35a; --warm-soft:#3a2a18;
+  --good:#4fc27a; --bad:#f2786b; --rank:#b79cff; --rank-soft:#2a2140; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2.5rem 4rem}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:2.4rem}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.7rem,3vw+.6rem,2.3rem);font-weight:700}
+h2{font-size:1.4rem;font-weight:600;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.08rem;font-weight:600}
+p{margin:0;max-width:75ch}
+.lede{color:var(--muted)}
+.eyebrow{font:500 .72rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:1.1rem}
+code{font:.85em var(--f-mono);background:var(--frozen);padding:.05rem .3rem;border-radius:4px}
+.rk{display:inline-block;font:600 .7rem var(--f-mono);letter-spacing:.04em;padding:.1rem .5rem;border-radius:4px;background:var(--rank-soft);color:var(--rank);white-space:nowrap}
+.rk.out{background:var(--frozen);color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;font-size:.82rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.85rem}
+th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .7rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+tr.sep td{background:var(--frozen);font:600 .78rem var(--f-display);padding:.35rem .7rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:1rem}
+.paper{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.1rem;display:flex;flex-direction:column;gap:.7rem;min-width:0}
+.paper header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .7rem}
+.paper .v{font:.76rem var(--f-mono);color:var(--muted)}
+.fig{overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.big svg{min-width:960px}
+.take{display:flex;flex-direction:column;gap:.35rem;font-size:.9rem}
+.take div{display:grid;grid-template-columns:5.2rem 1fr;gap:.6rem}
+.take b{font:500 .7rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:.2rem}
+.callout{border-left:3px solid var(--rank);background:var(--panel);padding:.9rem 1.1rem;border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:.45rem}
+.callout ul{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:.3rem}
+.refs{font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:.3rem;padding-left:1.2rem;margin:0}
+.refs a{color:var(--accent)}
+.note{font-size:.84rem;color:var(--muted)}
+svg text{font-family:var(--f-body);font-size:12px;fill:var(--fg)}
+svg .sm{font-size:10.5px;fill:var(--muted)}
+svg .ref{font-size:10px;fill:var(--accent);font-family:var(--f-mono)}
+svg .mono{font-family:var(--f-mono);font-size:10.5px}
+svg .data{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+svg .frz{fill:var(--frozen);stroke:var(--line);stroke-width:1.2}
+svg .trn{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.4}
+svg .stat{fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4}
+svg .out{fill:var(--panel);stroke:var(--fg);stroke-width:1.4}
+svg .opt{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+svg .ar{stroke:var(--muted);stroke-width:1.4;fill:none}
+svg .ar-opt{stroke:var(--muted);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+svg .ar-hot{stroke:var(--warm);stroke-width:1.6;fill:none;stroke-dasharray:6 3}
+svg .ah{fill:var(--muted)} svg .ahw{fill:var(--warm)}
+svg .new{fill:var(--rank);font-family:var(--f-mono);font-size:9.5px;font-weight:600}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+  <marker id="mw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ahw"/></marker>
+</defs></svg>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:.7rem">
+  <span class="eyebrow">stage2 · khảo sát lượt 2 · lọc theo hạng nơi đăng · 24/11/2026</span>
+  <h1>Kiến trúc twin và mô hình người dùng ở hội nghị A/A* và tạp chí Q1</h1>
+  <p class="lede">Lượt này chỉ giữ các bài đã xác minh được nơi đăng ở hội nghị CORE A/A* (ACL, EMNLP, SIGIR, NeurIPS, UIST) hoặc tạp chí Q1 (Nature, TKDE, Political Analysis, Marketing Science). Mỗi bài có sơ đồ kiến trúc vẽ lại và một dòng "lấy gì cho LRMF Twin". Cuối trang là kiến trúc v0.8, gộp các nâng cấp vào bản v0.7 đã đề xuất.</p>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--frozen)"></i>LLM / bộ mã hoá đóng băng</span>
+    <span><i class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></i>được huấn luyện</span>
+    <span><i class="sw" style="background:var(--warm-soft);border-color:var(--warm)"></i>tín hiệu cộng tác / thống kê</span>
+    <span><i class="sw" style="background:var(--panel)"></i>dữ liệu / đầu ra</span>
+    <span><span class="rk">A*</span> / <span class="rk">Q1</span> hạng nơi đăng</span>
+  </div>
+</header>
+
+<section>
+  <h2>Danh sách đã lọc</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Bài</th><th>Nơi đăng</th><th>Hạng</th><th>"Cá nhân" nằm ở</th><th>Vượt gì (theo bài)</th><th>Nâng cấp cho repo</th></tr></thead>
+    <tbody>
+      <tr class="sep"><td colspan="6">Mới trong lượt này</td></tr>
+      <tr><td>PPlug (Liu et al.)</td><td>ACL 2025</td><td><span class="rk">A*</span></td><td>1 vector từ toàn bộ lịch sử</td><td>Các LLM cá nhân hoá khác trên LaMP (+1,4% đến +35,8%)</td><td>Bộ nhớ chú ý theo đầu vào; embedding tác vụ</td></tr>
+      <tr><td>OPPU (Tan et al.)</td><td>EMNLP 2024</td><td><span class="rk">A*</span></td><td>mỗi user một LoRA</td><td>Phương pháp chỉ dùng prompt, nhất là khi hành vi user đổi</td><td>Adapter nhẹ theo người δ_p (tuỳ chọn)</td></tr>
+      <tr><td>LLaRA (Liao et al.)</td><td>SIGIR 2024</td><td><span class="rk">A*</span></td><td>embedding ID + văn bản trong prompt</td><td>SASRec, GRU4Rec, TALLRec trên MovieLens, Steam</td><td>Lịch huấn luyện: văn bản trước, lai sau</td></tr>
+      <tr><td>BinLLM (Zhang et al.)</td><td>ACL 2024</td><td><span class="rk">A*</span></td><td>embedding CF → chuỗi nhị phân dạng văn bản</td><td>Cách ánh xạ embedding kiểu CoLLM</td><td>Đưa u_p vào đường zero-shot dưới dạng văn bản</td></tr>
+      <tr><td>LLM-ESR (Liu et al.)</td><td>NeurIPS 2024</td><td><span class="rk">A*</span></td><td>hai nhánh ngữ nghĩa + cộng tác, chưng cất từ user tương tự</td><td>Các mô hình tuần tự gốc ở user/item đuôi dài</td><td>Hai nhánh + cổng; chưng cất láng giềng cho R4/R5</td></tr>
+      <tr><td>Generative Agents (Park et al.)</td><td>UIST 2023</td><td><span class="rk">A*</span></td><td>dòng ký ức + suy ngẫm</td><td>Đánh giá bằng độ tin cậy hành vi, không so baseline dự báo</td><td>Điểm truy hồi gần đây / quan trọng / liên quan; làm mới hồ sơ</td></tr>
+      <tr><td>Agent4Rec (Zhang et al.)</td><td>SIGIR 2024 (perspective)</td><td><span class="rk">A*</span></td><td>hồ sơ khẩu vị + đặc tính đo từ dữ liệu</td><td>Mô phỏng hành vi trên MovieLens-1M; không phải bộ dự báo</td><td>Đặc tính người cho MovieLens; mẫu cho Stage 2</td></tr>
+      <tr class="sep"><td colspan="6">Đã có ở lượt 1, xác nhận hạng</td></tr>
+      <tr><td>Centaur (Binz et al.)</td><td>Nature 644</td><td><span class="rk">Q1</span></td><td>lịch sử trong ngữ cảnh</td><td>Mô hình nhận thức chuyên ngành</td><td>Nhiều nhãn mỗi lượt forward</td></tr>
+      <tr><td>CoLLM (Zhang et al.)</td><td>IEEE TKDE 37(5), 2025</td><td><span class="rk">Q1</span></td><td>embedding CF → token</td><td>MF, TALLRec</td><td>Ánh xạ g(u, v); hai bước</td></tr>
+      <tr><td>SubPOP (Suh et al.)</td><td>ACL 2025</td><td><span class="rk">A*</span></td><td>mô tả nhóm</td><td>Baseline prompt (Wasserstein −32–46%)</td><td>Loss phân phối nhóm</td></tr>
+      <tr><td>Socrates (Kolluri et al.)</td><td>EMNLP 2025</td><td><span class="rk">A*</span></td><td>nhân khẩu + điều kiện</td><td>Base model, GPT-4o</td><td>Tiền huấn luyện chéo bộ</td></tr>
+      <tr><td>Silicon sampling (Argyle et al.)</td><td>Political Analysis 31(3)</td><td><span class="rk">Q1</span></td><td>tiểu sử nhân khẩu trong prompt</td><td>Đạt 4 tiêu chí "algorithmic fidelity"</td><td>Bộ tiêu chí đánh giá cho <code>twin_fidelity.py</code></td></tr>
+      <tr><td>Twin-2K-500 (Toubia et al.)</td><td>Marketing Science 44(6)</td><td><span class="rk">Q1</span></td><td>500 câu trong prompt</td><td>87,7% trần test-retest</td><td>Dữ liệu + giao thức (đã dùng)</td></tr>
+      <tr class="sep"><td colspan="6">Loại khỏi danh sách (chưa đạt tiêu chí hạng)</td></tr>
+      <tr><td>Kim &amp; Lee, AI-Augmented Surveys</td><td>arXiv (CV tác giả: working paper)</td><td><span class="rk out">preprint</span></td><td colspan="3">Vẫn là ý tưởng gốc của khối đóng băng và e_t trong v0.7, nhưng chưa có bản đăng có phản biện.</td></tr>
+      <tr><td>Park et al., 1.000 người; BDE 2026; Funhouse Mirrors</td><td>arXiv</td><td><span class="rk out">preprint</span></td><td colspan="3">Chỉ dùng làm bối cảnh</td></tr>
+      <tr><td>Hwang et al., Aligning LMs to User Opinions</td><td>Findings of EMNLP 2023</td><td><span class="rk out">Findings</span></td><td colspan="3">Findings thường không tính như hội nghị chính. Kết quả liên quan: ý kiến cũ của chính người dự báo tốt hơn nhân khẩu (+7 điểm accuracy).</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Hạng theo CORE (hội nghị) và SJR (tạp chí) mà mình biết. Nên đối chiếu lại bảng CORE/SJR hiện hành trước khi ghi vào bài viết. Số liệu "vượt gì" lấy từ abstract hoặc trang tóm tắt, chưa đọc lại bảng gốc.</p>
+</section>
+
+<section>
+  <h2>Kiến trúc từng bài</h2>
+  <div class="grid">
+
+  <article class="paper">
+    <header><h3>PPlug</h3><span class="rk">ACL 2025 · A*</span><span class="v">arXiv 2409.11901</span></header>
+    <div class="fig"><svg viewBox="0 0 800 185" role="img" aria-label="PPlug: lịch sử user qua bộ mã hoá đóng băng, gộp theo đầu vào, chiếu thành một token plug cho LLM đóng băng">
+      <rect x="10" y="20" width="170" height="60" rx="6" class="data"/><text x="95" y="45" text-anchor="middle">Lịch sử user</text><text x="95" y="62" text-anchor="middle" class="sm mono">h₁ … hₙ</text>
+      <rect x="10" y="105" width="170" height="44" rx="6" class="data"/><text x="95" y="132" text-anchor="middle">Đầu vào hiện tại x</text>
+      <rect x="210" y="20" width="130" height="60" rx="6" class="frz"/><text x="275" y="45" text-anchor="middle">BGE-base</text><text x="275" y="62" text-anchor="middle" class="sm">đóng băng</text>
+      <rect x="370" y="35" width="150" height="70" rx="6" class="trn"/><text x="445" y="62" text-anchor="middle">Gộp theo đầu vào</text><text x="445" y="80" text-anchor="middle" class="sm mono">αᵢ ∝ sim(x, hᵢ)</text>
+      <rect x="545" y="45" width="80" height="50" rx="6" class="trn"/><text x="585" y="75" text-anchor="middle">chiếu</text>
+      <rect x="650" y="25" width="140" height="95" rx="6" class="frz"/><text x="720" y="58" text-anchor="middle">FlanT5-XXL</text><text x="720" y="75" text-anchor="middle" class="sm">đóng băng</text><text x="720" y="100" text-anchor="middle" class="sm mono">[plug][instr][x]</text>
+      <path d="M180 50H208" class="ar" marker-end="url(#m)"/><path d="M340 55H368" class="ar" marker-end="url(#m)"/>
+      <path d="M180 127C300 127 330 95 368 92" class="ar" marker-end="url(#m)"/><path d="M520 70H543" class="ar" marker-end="url(#m)"/><path d="M625 70H648" class="ar" marker-end="url(#m)"/>
+      <path d="M180 140H720V122" class="ar" marker-end="url(#m)"/>
+      <text x="10" y="175" class="sm">Chỉ học bộ gộp, phép chiếu và embedding chỉ dẫn tác vụ. Một token plug tóm cả người, không cần chèn lịch sử dài vào prompt.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Bộ nhớ chú ý của v0.7 chính là "bộ gộp theo đầu vào" này. Thêm một <b>embedding tác vụ/bộ dữ liệu</b> (instr) để một mạng dùng chung cho GSS, Twin-2K và MovieLens khi tiền huấn luyện chéo.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>OPPU</h3><span class="rk">EMNLP 2024 · A*</span><span class="v">arXiv 2402.04401</span></header>
+    <div class="fig"><svg viewBox="0 0 800 185" role="img" aria-label="OPPU: LLM nền với LoRA chung, cộng LoRA riêng cho từng user, cộng truy hồi và hồ sơ">
+      <rect x="10" y="25" width="190" height="100" rx="6" class="frz"/><rect x="10" y="100" width="190" height="25" class="trn"/><text x="105" y="60" text-anchor="middle">LLM nền</text><text x="105" y="117" text-anchor="middle" class="sm">LoRA chung (tác vụ)</text>
+      <rect x="235" y="20" width="150" height="30" rx="6" class="trn"/><text x="310" y="40" text-anchor="middle" class="sm">LoRA user 1</text>
+      <rect x="235" y="60" width="150" height="30" rx="6" class="trn"/><text x="310" y="80" text-anchor="middle" class="sm">LoRA user 2</text>
+      <rect x="235" y="100" width="150" height="30" rx="6" class="trn"/><text x="310" y="120" text-anchor="middle" class="sm">LoRA user n (&lt; 1%)</text>
+      <rect x="420" y="35" width="170" height="80" rx="6" class="data"/><text x="505" y="62" text-anchor="middle">+ truy hồi lịch sử</text><text x="505" y="80" text-anchor="middle">+ hồ sơ tóm tắt</text><text x="505" y="98" text-anchor="middle" class="sm">(phi tham số)</text>
+      <rect x="625" y="50" width="165" height="50" rx="6" class="out"/><text x="707" y="80" text-anchor="middle">Dự đoán cho user u</text>
+      <path d="M200 75H233" class="ar" marker-end="url(#m)"/><path d="M385 75H418" class="ar" marker-end="url(#m)"/><path d="M590 75H623" class="ar" marker-end="url(#m)"/>
+      <text x="10" y="160" class="sm">Bước 1: LoRA chung trên mọi user. Bước 2: với mỗi user, gắn và học một LoRA riêng chỉ trên lịch sử của user đó.</text>
+      <text x="10" y="176" class="sm">Tri thức theo tham số (LoRA riêng) và tri thức ngoài (truy hồi, hồ sơ) bổ sung cho nhau.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Bản rút gọn δ_p: một vector điều biến (FiLM) cho mỗi người trên MLP, học khi <code>observe()</code> có đủ câu. Không cần LoRA cho từng người. Chỉ đáng thêm sau khi v0.7 đã thắng LR.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>LLaRA</h3><span class="rk">SIGIR 2024 · A*</span><span class="v">arXiv 2312.02445</span></header>
+    <div class="fig"><svg viewBox="0 0 800 190" role="img" aria-label="LLaRA: biểu diễn item lai gồm văn bản và embedding từ SASRec qua projector, LLM có LoRA, lịch học từ prompt văn bản sang prompt lai">
+      <rect x="10" y="20" width="170" height="44" rx="6" class="data"/><text x="95" y="47" text-anchor="middle">Tiêu đề item</text>
+      <rect x="10" y="80" width="170" height="44" rx="6" class="stat"/><text x="95" y="107" text-anchor="middle">Embedding SASRec</text>
+      <rect x="210" y="80" width="110" height="44" rx="6" class="trn"/><text x="265" y="107" text-anchor="middle">projector</text>
+      <rect x="350" y="45" width="200" height="50" rx="6" class="data"/><text x="450" y="67" text-anchor="middle">Token lai của item</text><text x="450" y="84" text-anchor="middle" class="sm mono">[tiêu đề] + [emb]</text>
+      <rect x="580" y="30" width="210" height="80" rx="6" class="frz"/><rect x="580" y="88" width="210" height="22" class="trn"/><text x="685" y="62" text-anchor="middle">Llama2-7B</text><text x="685" y="104" text-anchor="middle" class="sm">LoRA</text>
+      <path d="M180 42C300 42 320 60 348 62" class="ar" marker-end="url(#m)"/><path d="M180 102H208" class="ar" marker-end="url(#m)"/><path d="M320 102C335 102 335 85 348 82" class="ar" marker-end="url(#m)"/><path d="M550 70H578" class="ar" marker-end="url(#m)"/>
+      <defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="var(--panel)"/><stop offset="1" stop-color="var(--accent-soft)"/></linearGradient></defs>
+      <rect x="10" y="140" width="780" height="22" rx="4" fill="url(#cg)" stroke="var(--line)"/><text x="18" y="155" class="sm">chỉ văn bản</text><text x="782" y="155" text-anchor="end" class="sm">prompt lai</text><text x="400" y="155" text-anchor="middle" class="sm">lịch học: tỉ lệ prompt lai tăng dần theo bước</text>
+      <text x="10" y="182" class="sm">Hành vi tuần tự được coi là một phương thức riêng; LLM học tác vụ bằng văn bản trước rồi mới nhận tín hiệu cộng tác.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span><b>Lịch huấn luyện từ văn bản sang lai.</b> Vài trăm bước đầu tắt nhánh cộng tác để mạng phải học từ h_j, r_pj; sau đó bật dần. Cách này thay cho "head = 0" ở v0.6, vốn khiến mô hình đứng yên tại LR.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>BinLLM</h3><span class="rk">ACL 2024 · A*</span><span class="v">arXiv 2406.03210</span></header>
+    <div class="fig"><svg viewBox="0 0 800 170" role="img" aria-label="BinLLM: embedding cộng tác được nhị phân hoá thành chuỗi số dạng văn bản để LLM đọc">
+      <rect x="10" y="40" width="165" height="54" rx="6" class="stat"/><text x="92" y="62" text-anchor="middle">MF / LightGCN</text><text x="92" y="80" text-anchor="middle" class="sm mono">e_u, e_i</text>
+      <rect x="205" y="40" width="150" height="54" rx="6" class="trn"/><text x="280" y="62" text-anchor="middle">nhị phân hoá</text><text x="280" y="80" text-anchor="middle" class="sm mono">sign(W·e) → 0/1</text>
+      <rect x="385" y="40" width="180" height="54" rx="6" class="data"/><text x="475" y="62" text-anchor="middle">mã dạng văn bản</text><text x="475" y="80" text-anchor="middle" class="sm mono">user: 101.37.200.8</text>
+      <rect x="595" y="30" width="195" height="74" rx="6" class="frz"/><rect x="595" y="84" width="195" height="20" class="trn"/><text x="692" y="60" text-anchor="middle">LLM đọc mã như chữ</text><text x="692" y="98" text-anchor="middle" class="sm">LoRA</text>
+      <path d="M175 67H203" class="ar" marker-end="url(#m)"/><path d="M355 67H383" class="ar" marker-end="url(#m)"/><path d="M565 67H593" class="ar" marker-end="url(#m)"/>
+      <text x="10" y="135" class="sm">Mã được nén theo kiểu dấu chấm thập phân (giống IPv4) để chuỗi không quá dài.</text>
+      <text x="10" y="152" class="sm">Không cần lớp ánh xạ embedding → token: tín hiệu cộng tác đi qua kênh văn bản sẵn có của LLM.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Cho <b>đường zero-shot (T5/B9)</b>, vốn đang thắng ở R2/R6: đưa mã của u_p (và người láng giềng) vào prompt của Qwen-14B mà không cần huấn luyện. Nên thử như một ablation rẻ.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>LLM-ESR</h3><span class="rk">NeurIPS 2024 · A*</span><span class="v">arXiv 2405.20646</span></header>
+    <div class="fig"><svg viewBox="0 0 800 200" role="img" aria-label="LLM-ESR: embedding LLM tính trước cho nhánh ngữ nghĩa, embedding ID cho nhánh cộng tác, gộp; chưng cất từ user tương tự cho user đuôi dài">
+      <rect x="10" y="20" width="160" height="50" rx="6" class="data"/><text x="90" y="42" text-anchor="middle">Văn bản lịch sử,</text><text x="90" y="58" text-anchor="middle">thuộc tính item</text>
+      <rect x="200" y="20" width="150" height="50" rx="6" class="frz"/><text x="275" y="42" text-anchor="middle">LLM đóng băng</text><text x="275" y="58" text-anchor="middle" class="sm">tính trước</text>
+      <rect x="10" y="100" width="160" height="40" rx="6" class="data"/><text x="90" y="125" text-anchor="middle">ID user / item</text>
+      <rect x="200" y="100" width="150" height="40" rx="6" class="stat"/><text x="275" y="125" text-anchor="middle">embedding ID</text>
+      <rect x="380" y="25" width="150" height="40" rx="6" class="trn"/><text x="455" y="50" text-anchor="middle">nhánh ngữ nghĩa</text>
+      <rect x="380" y="100" width="150" height="40" rx="6" class="trn"/><text x="455" y="125" text-anchor="middle">nhánh cộng tác</text>
+      <rect x="565" y="57" width="90" height="50" rx="6" class="trn"/><text x="610" y="87" text-anchor="middle">gộp</text>
+      <rect x="690" y="62" width="100" height="40" rx="6" class="out"/><text x="740" y="87" text-anchor="middle">điểm</text>
+      <rect x="380" y="158" width="275" height="32" rx="6" class="opt"/><text x="517" y="178" text-anchor="middle" class="sm">K user tương tự (theo emb LLM) → chưng cất</text>
+      <path d="M170 45H198" class="ar" marker-end="url(#m)"/><path d="M350 45H378" class="ar" marker-end="url(#m)"/><path d="M170 120H198" class="ar" marker-end="url(#m)"/><path d="M350 120H378" class="ar" marker-end="url(#m)"/>
+      <path d="M530 45C550 45 550 70 563 72" class="ar" marker-end="url(#m)"/><path d="M530 120C550 120 550 95 563 92" class="ar" marker-end="url(#m)"/><path d="M655 82H688" class="ar" marker-end="url(#m)"/>
+      <path d="M275 70V174H378" class="ar-opt" marker-end="url(#m)"/><path d="M455 158V142" class="ar-hot" marker-end="url(#mw)"/>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Hai điểm. (1) <b>Hai nhánh + cổng</b>: tách phần ngữ nghĩa (h_j, H_prof, r_pj) khỏi phần cộng tác (LR, MF), để LLM không bị tín hiệu LR mạnh lấn át. (2) <b>Chưng cất láng giềng</b> cho người thưa/người mới (R4/R5): tìm K người giống nhất theo H_prof và kéo biểu diễn về phía họ. Bài này cũng xác nhận cách làm "LLM đóng băng, tính trước" của v0.7.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>Generative Agents</h3><span class="rk">UIST 2023 · A*</span><span class="v">Park et al.</span></header>
+    <div class="fig"><svg viewBox="0 0 800 185" role="img" aria-label="Generative Agents: dòng ký ức, truy hồi theo độ gần đây, quan trọng và liên quan, suy ngẫm, lập kế hoạch, LLM ra hành động">
+      <rect x="10" y="40" width="160" height="80" rx="6" class="data"/><text x="90" y="72" text-anchor="middle">Dòng ký ức</text><text x="90" y="90" text-anchor="middle" class="sm">mọi quan sát, có thời điểm</text>
+      <rect x="200" y="40" width="190" height="80" rx="6" class="out"/><text x="295" y="66" text-anchor="middle">Truy hồi</text><text x="295" y="84" text-anchor="middle" class="sm mono">gần đây + quan trọng</text><text x="295" y="99" text-anchor="middle" class="sm mono">+ liên quan</text>
+      <rect x="420" y="20" width="150" height="40" rx="6" class="out"/><text x="495" y="45" text-anchor="middle">Suy ngẫm</text>
+      <rect x="420" y="100" width="150" height="40" rx="6" class="out"/><text x="495" y="125" text-anchor="middle">Lập kế hoạch</text>
+      <rect x="600" y="40" width="190" height="80" rx="6" class="frz"/><text x="695" y="72" text-anchor="middle">LLM (chỉ prompt)</text><text x="695" y="90" text-anchor="middle" class="sm">→ hành động, lời nói</text>
+      <path d="M170 80H198" class="ar" marker-end="url(#m)"/><path d="M390 70C405 70 405 42 418 40" class="ar" marker-end="url(#m)"/><path d="M390 90C405 90 405 118 418 120" class="ar" marker-end="url(#m)"/>
+      <path d="M570 40C585 40 585 70 598 72" class="ar" marker-end="url(#m)"/><path d="M570 120C585 120 585 92 598 90" class="ar" marker-end="url(#m)"/>
+      <path d="M495 20V10H90V38" class="ar-opt" marker-end="url(#m)"/><text x="250" y="22" class="sm">suy ngẫm được ghi lại vào ký ức</text>
+      <text x="10" y="165" class="sm">Không huấn luyện tham số nào. Toàn bộ "cá nhân" nằm trong ký ức và cách truy hồi.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>(1) Thêm hai thành phần vào điểm của bộ nhớ chú ý: <b>độ quan trọng</b> (độ phân biệt của câu) và <b>độ gần đây</b> (đợt / ts). (2) "Suy ngẫm" ứng với việc làm mới hồ sơ BDE định kỳ sau <code>observe()</code>. (3) Đây là khung trực tiếp cho Stage 2, khi các twin trò chuyện với nhau.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>Agent4Rec</h3><span class="rk">SIGIR 2024 · A*</span><span class="v">perspective · arXiv 2310.10108</span></header>
+    <div class="fig"><svg viewBox="0 0 800 180" role="img" aria-label="Agent4Rec: hồ sơ và ký ức của agent, LLM agent tương tác với bộ gợi ý CF theo trang, sinh hành động">
+      <rect x="10" y="20" width="190" height="62" rx="6" class="stat"/><text x="105" y="40" text-anchor="middle">Hồ sơ</text><text x="105" y="56" text-anchor="middle" class="sm">khẩu vị + activity,</text><text x="105" y="70" text-anchor="middle" class="sm">conformity, diversity</text>
+      <rect x="10" y="95" width="190" height="45" rx="6" class="data"/><text x="105" y="114" text-anchor="middle">Ký ức</text><text x="105" y="130" text-anchor="middle" class="sm">sự kiện + cảm xúc</text>
+      <rect x="235" y="40" width="160" height="80" rx="6" class="frz"/><text x="315" y="75" text-anchor="middle">LLM agent</text><text x="315" y="92" text-anchor="middle" class="sm">gpt-3.5-turbo</text>
+      <rect x="430" y="40" width="165" height="80" rx="6" class="stat"/><text x="512" y="75" text-anchor="middle">Bộ gợi ý CF</text><text x="512" y="92" text-anchor="middle" class="sm">trả từng trang phim</text>
+      <rect x="630" y="40" width="160" height="80" rx="6" class="out"/><text x="710" y="68" text-anchor="middle">Hành động</text><text x="710" y="86" text-anchor="middle" class="sm">xem / chấm / thoát</text><text x="710" y="101" text-anchor="middle" class="sm">/ phỏng vấn</text>
+      <path d="M200 55H233" class="ar" marker-end="url(#m)"/><path d="M200 117C220 117 220 100 233 98" class="ar" marker-end="url(#m)"/>
+      <path d="M395 70H428" class="ar" marker-end="url(#m)"/><path d="M428 95H397" class="ar" marker-end="url(#m)"/><path d="M595 80H628" class="ar" marker-end="url(#m)"/>
+      <path d="M710 120V155H105V142" class="ar-opt" marker-end="url(#m)"/><text x="300" y="170" class="sm">kết quả hành động được ghi vào ký ức</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Ba đặc tính tính trực tiếp từ dữ liệu MovieLens: <b>activity</b> (số đánh giá), <b>conformity</b> (lệch so với điểm trung bình phim), <b>diversity</b> (độ phủ thể loại). Chúng thay một phần cho hồ sơ BDE mà MovieLens không có văn bản để dựng.</span></div></div>
+  </article>
+
+  <article class="paper">
+    <header><h3>Silicon sampling</h3><span class="rk">Political Analysis · Q1</span><span class="v">Argyle et al. 2023</span></header>
+    <div class="fig"><svg viewBox="0 0 800 160" role="img" aria-label="Silicon sampling: tiểu sử nhân khẩu từ người thật trong prompt GPT-3, so phân phối với mẫu người theo bốn tiêu chí">
+      <rect x="10" y="30" width="190" height="60" rx="6" class="data"/><text x="105" y="55" text-anchor="middle">Tiểu sử nhân khẩu</text><text x="105" y="72" text-anchor="middle" class="sm">của người thật (ANES …)</text>
+      <rect x="235" y="30" width="150" height="60" rx="6" class="frz"/><text x="310" y="65" text-anchor="middle">GPT-3 (prompt)</text>
+      <rect x="420" y="30" width="150" height="60" rx="6" class="out"/><text x="495" y="55" text-anchor="middle">Mẫu silicon</text><text x="495" y="72" text-anchor="middle" class="sm">nhiều người ảo</text>
+      <rect x="605" y="20" width="185" height="80" rx="6" class="out"/><text x="697" y="42" text-anchor="middle">4 tiêu chí fidelity</text><text x="697" y="60" text-anchor="middle" class="sm">Turing xã hội, nhất quán</text><text x="697" y="74" text-anchor="middle" class="sm">ngược, khớp hình thức,</text><text x="697" y="88" text-anchor="middle" class="sm">khớp quan hệ biến</text>
+      <path d="M200 60H233" class="ar" marker-end="url(#m)"/><path d="M385 60H418" class="ar" marker-end="url(#m)"/><path d="M570 60H603" class="ar" marker-end="url(#m)"/>
+      <text x="10" y="130" class="sm">Đơn vị so sánh là nhóm, không phải từng người. Cũng không so với baseline thống kê.</text>
+    </svg></div>
+    <div class="take"><div><b>Lấy gì</b><span>Chỉ ở phần đánh giá. Tiêu chí "khớp quan hệ giữa các biến" ứng với chỉ số khớp ma trận tương quan đã có trong <code>twin_fidelity.py</code>. Nên ghi rõ tương ứng này khi viết bài để reviewer thấy được bộ đo có nền tảng.</span></div></div>
+  </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>LRMF Twin v0.8: v0.7 cộng các nâng cấp trên</h2>
+  <p class="lede">Khung giữ nguyên như v0.7: LLM đóng băng → cache, MLP nhỏ, skip LR. Chữ tím "v0.8" đánh dấu phần thêm, thẻ xanh ghi bài nguồn.</p>
+  <div class="paper fig big"><svg viewBox="0 0 1060 640" role="img" aria-label="Kiến trúc v0.8: LLM đóng băng tạo cache câu và hồ sơ; bộ nhớ chú ý có điểm liên quan, gần đây, quan trọng; truy hồi láng giềng; hai nhánh ngữ nghĩa và cộng tác qua cổng; skip LR; Platt; loss BCE, phân phối nhóm, chưng cất láng giềng với lịch học từ văn bản sang lai.">
+    <text x="10" y="16" class="sm">ĐẦU VÀO</text><text x="235" y="16" class="sm">ĐÓNG BĂNG · MỘT LẦN</text><text x="420" y="16" class="sm">CACHE / BỘ MÃ HOÁ NHỎ</text><text x="630" y="16" class="sm">HAI NHÁNH</text><text x="815" y="16" class="sm">GỘP · ĐẦU RA</text>
+
+    <rect x="10" y="30" width="190" height="44" rx="6" class="data"/><text x="105" y="56" text-anchor="middle">Văn bản câu hỏi j</text>
+    <rect x="10" y="86" width="190" height="44" rx="6" class="data"/><text x="105" y="104" text-anchor="middle">Hồ sơ BDE / đặc tính</text><text x="105" y="120" text-anchor="middle" class="ref">[Agent4Rec: ML]</text>
+    <rect x="10" y="142" width="190" height="44" rx="6" class="data"/><text x="105" y="160" text-anchor="middle">Câu đã biết (k, y_pk, t_k)</text><text x="105" y="176" text-anchor="middle" class="sm">bộ nhớ PersonTwin</text>
+    <rect x="10" y="262" width="190" height="44" rx="6" class="stat"/><text x="105" y="288" text-anchor="middle">T1: logit LR, B2 → s</text>
+    <rect x="10" y="318" width="190" height="44" rx="6" class="stat"/><text x="105" y="344" text-anchor="middle">MF: u_p, v_j</text>
+    <rect x="10" y="374" width="190" height="40" rx="6" class="stat"/><text x="105" y="398" text-anchor="middle">Đợt t (GSS, ML)</text>
+    <rect x="10" y="426" width="190" height="40" rx="6" class="data"/><text x="105" y="450" text-anchor="middle">Bộ dữ liệu / tác vụ</text><text x="196" y="423" text-anchor="end" class="new">v0.8</text>
+
+    <rect x="235" y="30" width="150" height="100" rx="6" class="frz"/><text x="310" y="68" text-anchor="middle">Qwen2.5-7B</text><text x="310" y="85" text-anchor="middle" class="sm">đóng băng, forward 1 lần</text><text x="310" y="116" text-anchor="middle" class="ref">[LLM-ESR]</text>
+
+    <rect x="420" y="30" width="170" height="40" rx="6" class="data"/><text x="505" y="55" text-anchor="middle">Cache H_item</text>
+    <rect x="420" y="82" width="170" height="40" rx="6" class="data"/><text x="505" y="107" text-anchor="middle">Cache H_prof</text>
+    <rect x="420" y="140" width="170" height="80" rx="6" class="trn"/><text x="505" y="161" text-anchor="middle">Bộ nhớ chú ý</text><text x="505" y="177" text-anchor="middle" class="sm mono">liên quan + gần đây</text><text x="505" y="191" text-anchor="middle" class="sm mono">+ quan trọng → r_pj</text><text x="505" y="210" text-anchor="middle" class="ref">[PPlug, Gen. Agents]</text><text x="586" y="137" text-anchor="end" class="new">v0.8</text>
+    <rect x="420" y="228" width="170" height="44" rx="6" class="trn"/><text x="505" y="246" text-anchor="middle">K người tương tự</text><text x="505" y="263" text-anchor="middle" class="ref">[LLM-ESR]</text><text x="586" y="225" text-anchor="end" class="new">v0.8</text>
+    <rect x="420" y="318" width="170" height="44" rx="6" class="trn"/><text x="505" y="337" text-anchor="middle" class="mono">g(u_p), g(v_j)</text><text x="505" y="354" text-anchor="middle" class="ref">[CoLLM]</text>
+    <rect x="420" y="374" width="170" height="40" rx="6" class="trn"/><text x="505" y="398" text-anchor="middle">embedding đợt e_t</text>
+    <rect x="420" y="426" width="170" height="40" rx="6" class="trn"/><text x="505" y="444" text-anchor="middle">embedding tác vụ</text><text x="505" y="459" text-anchor="middle" class="ref">[PPlug]</text>
+
+    <rect x="630" y="50" width="150" height="190" rx="6" class="trn"/><text x="705" y="125" text-anchor="middle">Nhánh ngữ nghĩa</text><text x="705" y="143" text-anchor="middle" class="sm">h_j, H_prof, r_pj</text><text x="705" y="160" text-anchor="middle" class="sm">bật từ bước 0</text><text x="776" y="47" text-anchor="end" class="new">v0.8</text>
+    <rect x="630" y="262" width="150" height="200" rx="6" class="trn"/><text x="705" y="345" text-anchor="middle">Nhánh cộng tác</text><text x="705" y="363" text-anchor="middle" class="sm">s, g(u, v), e_t, tác vụ</text><text x="705" y="380" text-anchor="middle" class="sm">bật dần theo lịch</text><text x="705" y="397" text-anchor="middle" class="ref">[LLaRA]</text><text x="776" y="259" text-anchor="end" class="new">v0.8</text>
+    <rect x="630" y="472" width="150" height="26" rx="6" class="opt"/><text x="705" y="489" text-anchor="middle" class="sm">tuỳ chọn δ_p [OPPU]</text>
+
+    <rect x="815" y="200" width="80" height="80" rx="6" class="trn"/><text x="855" y="235" text-anchor="middle">cổng α</text><text x="855" y="252" text-anchor="middle" class="ref">[LLM-ESR]</text>
+    <circle cx="924" cy="240" r="14" class="out"/><text x="924" y="245" text-anchor="middle">+</text>
+    <rect x="953" y="215" width="97" height="50" rx="6" class="out"/><text x="1001" y="237" text-anchor="middle">Platt → p̂</text><text x="1001" y="253" text-anchor="middle" class="sm">kiểm chéo</text>
+    <rect x="900" y="330" width="150" height="132" rx="6" class="out"/><text x="975" y="352" text-anchor="middle">Loss</text><text x="975" y="372" text-anchor="middle" class="sm">BCE trên K câu</text><text x="975" y="389" text-anchor="middle" class="sm">+ λ₁ phân phối nhóm</text><text x="975" y="406" text-anchor="middle" class="sm">+ λ₂ chưng cất láng giềng</text><text x="975" y="430" text-anchor="middle" class="ref">[SubPOP, LLM-ESR]</text><text x="975" y="448" text-anchor="middle" class="ref">[Centaur: K câu]</text>
+
+    <path d="M200 52H233" class="ar" marker-end="url(#m)"/><path d="M200 108H233" class="ar" marker-end="url(#m)"/>
+    <path d="M385 50H418" class="ar" marker-end="url(#m)"/><path d="M385 102H418" class="ar" marker-end="url(#m)"/>
+    <path d="M590 50H605V172H592" class="ar" marker-end="url(#m)"/><path d="M605 80H628" class="ar" marker-end="url(#m)"/>
+    <path d="M590 102H628" class="ar" marker-end="url(#m)"/>
+    <path d="M420 110H410V250H418" class="ar" marker-end="url(#m)"/>
+    <path d="M200 164H418" class="ar" marker-end="url(#m)"/>
+    <path d="M590 190H628" class="ar" marker-end="url(#m)"/><text x="596" y="184" class="sm">r_pj</text>
+    <path d="M590 250C612 250 612 290 628 292" class="ar-hot" marker-end="url(#mw)"/><text x="594" y="280" class="sm">chưng cất</text>
+    <path d="M200 296H628" class="ar" marker-end="url(#m)"/>
+    <path d="M200 340H418" class="ar" marker-end="url(#m)"/><path d="M590 340H628" class="ar" marker-end="url(#m)"/>
+    <path d="M200 394H418" class="ar" marker-end="url(#m)"/><path d="M590 394H628" class="ar" marker-end="url(#m)"/>
+    <path d="M200 446H418" class="ar" marker-end="url(#m)"/><path d="M590 446H628" class="ar" marker-end="url(#m)"/>
+    <path d="M780 145C800 145 800 222 813 224" class="ar" marker-end="url(#m)"/><path d="M780 360C800 360 800 258 813 256" class="ar" marker-end="url(#m)"/>
+    <path d="M895 240H908" class="ar" marker-end="url(#m)"/><path d="M938 240H951" class="ar" marker-end="url(#m)"/>
+    <path d="M1001 265V328" class="ar-opt" marker-end="url(#m)"/>
+    <path d="M200 286H405V512H924V256" class="ar-hot" marker-end="url(#mw)"/><text x="440" y="528" class="sm">skip w_s·s khởi tạo (1, 0): bước 0 = LR (giữ nguyên từ v0.6)</text>
+
+    <rect x="10" y="552" width="1040" height="78" rx="6" class="opt"/>
+    <text x="22" y="574">Đường zero-shot (B9) giữ làm ablation, và là ứng viên cho R2/R6</text><text x="1038" y="574" text-anchor="end" class="new">v0.8</text>
+    <text x="22" y="594" class="sm">Prompt Qwen-14B: câu hỏi + top-k câu của người + mã nhị phân của u_p dạng văn bản [BinLLM] → T6–T9 kết hợp với LR.</text>
+    <text x="22" y="612" class="sm">Đánh giá: twin_fidelity.py + 4 tiêu chí algorithmic fidelity [Argyle]. Stage 2 dùng ký ức / suy ngẫm kiểu Generative Agents cho các cuộc trò chuyện giữa twin.</text>
+  </svg></div>
+
+  <div class="tbl"><table style="min-width:760px">
+    <thead><tr><th>Nâng cấp v0.8</th><th>Nguồn (hạng)</th><th>Nhắm vào</th><th>Chỗ sửa</th><th>Thứ tự</th></tr></thead>
+    <tbody>
+      <tr><td>Lịch huấn luyện: chỉ nhánh ngữ nghĩa trước, sau đó bật dần nhánh cộng tác</td><td>LLaRA (A*)</td><td>T* bị kẹt ở LR</td><td><code>twin_ft.py</code>: tham số lịch học</td><td>1</td></tr>
+      <tr><td>Hai nhánh + cổng α</td><td>LLM-ESR (A*)</td><td>R1, R4; tách phần LLM đóng góp</td><td>MLP hợp nhất → hai MLP + cổng</td><td>1</td></tr>
+      <tr><td>Truy hồi K người tương tự theo H_prof + loss chưng cất</td><td>LLM-ESR (A*)</td><td>R4, R5</td><td>mới: chỉ mục láng giềng trên H_prof</td><td>2</td></tr>
+      <tr><td>Điểm bộ nhớ = liên quan + gần đây + quan trọng</td><td>Generative Agents, PPlug (A*)</td><td>R1, R4</td><td>bộ nhớ chú ý</td><td>2</td></tr>
+      <tr><td>Embedding tác vụ để tiền huấn luyện chéo bộ</td><td>PPlug (A*), Socrates (A*)</td><td>R2, R6</td><td><code>kaggle/run_full.py</code></td><td>3</td></tr>
+      <tr><td>Đặc tính activity / conformity / diversity cho MovieLens</td><td>Agent4Rec (A*)</td><td>H_prof của ML</td><td><code>data/movielens.py</code></td><td>3</td></tr>
+      <tr><td>Mã nhị phân u_p trong prompt zero-shot</td><td>BinLLM (A*)</td><td>R2, R6 (đường B9)</td><td><code>t5_twin.py</code></td><td>3</td></tr>
+      <tr><td>δ_p theo người</td><td>OPPU (A*)</td><td>độ cá thể hoá</td><td>MLP + <code>twin_person.py</code></td><td>4, tuỳ chọn</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <strong>Điều nên kiểm chứng trước</strong>
+    <ul>
+      <li>Chưa bài nào ở trên so với LR theo giao thức R1–R6 của repo. Mức vượt baseline của từng bài chỉ áp dụng cho giao thức của bài đó.</li>
+      <li>Hai nhánh + cổng cho phép đo trực tiếp phần LLM đóng góp: đặt α = 0 (chỉ cộng tác), so với α học được. Phép đo này thay cho Shapley hai nhóm hiện dùng.</li>
+      <li>Nếu bản v0.7 đơn giản (một MLP) vẫn chưa vượt LR, các nâng cấp v0.8 khó cứu được. Nên chạy v0.7 trước.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Nguồn</h2>
+  <ul class="refs">
+    <li><a href="https://aclanthology.org/2025.acl-long.461">Liu et al. — LLMs + Persona-Plug = Personalized LLMs (ACL 2025)</a></li>
+    <li><a href="https://aclanthology.org/2024.emnlp-main.372">Tan et al. — Democratizing LLMs via Personalized PEFT / OPPU (EMNLP 2024)</a></li>
+    <li><a href="https://arxiv.org/abs/2312.02445">Liao et al. — LLaRA: Large Language-Recommendation Assistant (SIGIR 2024)</a></li>
+    <li><a href="https://aclanthology.org/2024.acl-long.497">Zhang et al. — Text-like Encoding of Collaborative Information / BinLLM (ACL 2024)</a></li>
+    <li><a href="https://neurips.cc/virtual/2024/poster/93061">Liu et al. — LLM-ESR (NeurIPS 2024)</a></li>
+    <li>Park et al. — Generative Agents: Interactive Simulacra of Human Behavior (UIST 2023)</li>
+    <li><a href="https://arxiv.org/abs/2310.10108">Zhang et al. — On Generative Agents in Recommendation / Agent4Rec (SIGIR 2024)</a></li>
+    <li><a href="https://www.cambridge.org/core/product/035D7C8A55B237942FB6DBAD7CAA4E49">Argyle et al. — Out of One, Many (Political Analysis 31(3), 2023)</a></li>
+    <li><a href="https://hexiangnan.github.io/papers/tkde25-CoLLM.pdf">Zhang et al. — CoLLM (IEEE TKDE 37(5), 2025)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/40604288/">Binz et al. — Centaur (Nature 2025)</a> · <a href="https://arxiv.org/abs/2502.16761">Suh et al. — SubPOP (ACL 2025)</a> · <a href="https://arxiv.org/abs/2509.05830">Kolluri et al. — Socrates (EMNLP 2025)</a></li>
+    <li><a href="https://aclanthology.org/2023.findings-emnlp.393">Hwang et al. — Aligning LMs to User Opinions (Findings EMNLP 2023)</a> · <a href="https://arxiv.org/abs/2305.09620">Kim &amp; Lee (arXiv)</a></li>
+  </ul>
+  <p class="note">Khảo sát có hỗ trợ của AI (Claude). Sơ đồ được vẽ lại từ mô tả trong abstract và trang tóm tắt, chưa đối chiếu hình gốc của từng bài. Riêng Generative Agents được ghi theo hiểu biết sẵn có, chưa tra lại trong lượt này.</p>
+</section>
+</div>

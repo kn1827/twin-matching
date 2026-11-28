@@ -1,4 +1,0 @@
-dataset,regime,cells,LR AUC,dAUC B2 (LR+MF) vs LR,dAUC B3 (+T2),dAUC B4 (+T3),LLM cells,dAUC B9 (twin final),dLogloss B9,twin alone AUC,LR-test p T5a,p T5b,T* cells,dAUC T* (twin trung tam) vs LR,dLogloss T*,dAUC T*+LR,twin share (Shapley)
-movielens,R1,(chua chay),-,-,-,-,-,-,-,-,-,-,-,-,-,-,-
-movielens,R2,(chua chay),-,-,-,-,-,-,-,-,-,-,-,-,-,-,-
-movielens,R3,(chua chay),-,-,-,-,-,-,-,-,-,-,-,-,-,-,-

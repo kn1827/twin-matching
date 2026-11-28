@@ -1,0 +1,312 @@
+<title>Twin SOTA và LRMF Twin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~760px) with wide figure blocks; each model = card with SVG + 3 short facts */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#16202a; --muted:#5b6876; --line:#c9d2db;
+  --accent:#1d5fd1; --accent-soft:#dce7fb; --frozen:#e6e9ed; --warm:#b45309; --warm-soft:#fbead6;
+  --good:#17803d; --bad:#b42318;
+  --f-display:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#17202a; --fg:#e4eaf0; --muted:#97a4b2; --line:#33404d;
+  --accent:#6ea2ff; --accent-soft:#1c2e4d; --frozen:#25303b; --warm:#f0a35a; --warm-soft:#3a2a18;
+  --good:#4fc27a; --bad:#f2786b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --panel:#17202a; --fg:#e4eaf0; --muted:#97a4b2; --line:#33404d;
+  --accent:#6ea2ff; --accent-soft:#1c2e4d; --frozen:#25303b; --warm:#f0a35a; --warm-soft:#3a2a18;
+  --good:#4fc27a; --bad:#f2786b; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2.5rem 4rem}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:2.5rem}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.7rem,3vw+.6rem,2.4rem);font-weight:700}
+h2{font-size:1.45rem;font-weight:600;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted);max-width:72ch}
+.eyebrow{font:500 .72rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:1.1rem}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.verdict div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.4rem;min-width:0}
+.tag{display:inline-block;font:500 .7rem var(--f-mono);letter-spacing:.06em;padding:.1rem .5rem;border-radius:99px;width:max-content}
+.t-win{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.t-tie{background:var(--accent-soft);color:var(--accent)}
+.t-lose{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.model{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.2rem;display:flex;flex-direction:column;gap:.8rem}
+.model header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}
+.model .src{font:.78rem var(--f-mono);color:var(--muted)}
+.fig{overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:640px;height:auto}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem 1.2rem;font-size:.92rem}
+.facts div{min-width:0}
+.facts b{display:block;font:500 .72rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.15rem}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;font-size:.82rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:.82rem}
+.callout{border-left:3px solid var(--warm);background:var(--warm-soft);padding:.9rem 1.1rem;border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:.4rem}
+code{font:.85em var(--f-mono);background:var(--frozen);padding:.05rem .3rem;border-radius:4px}
+ol.plan{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:.7rem;max-width:78ch}
+.refs{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:.35rem;padding-left:1.2rem;margin:0}
+.refs a{color:var(--accent)}
+/* SVG classes */
+svg text{font-family:var(--f-body);font-size:12px;fill:var(--fg)}
+svg .sm{font-size:10.5px;fill:var(--muted)}
+svg .mono{font-family:var(--f-mono);font-size:10.5px}
+svg .data{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+svg .frz{fill:var(--frozen);stroke:var(--line);stroke-width:1.2}
+svg .trn{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.4}
+svg .stat{fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4}
+svg .out{fill:var(--panel);stroke:var(--fg);stroke-width:1.4}
+svg .ar{stroke:var(--muted);stroke-width:1.4;fill:none}
+svg .ar-hot{stroke:var(--warm);stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+svg .bad{fill:var(--bad)}
+svg .ah{fill:var(--muted)}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:.7rem">
+  <span class="eyebrow">stage2 · khảo sát · 24/11/2026</span>
+  <h1>Các mô hình twin mạnh nhất và những gì LRMF Twin có thể thừa hưởng</h1>
+  <p class="lede">Câu hỏi: mô hình twin (LLM mô phỏng câu trả lời của một người) nào đã tiệm cận hoặc vượt được baseline thống kê? Phần 1 vẽ kiến trúc từng mô hình. Phần 2 vẽ twin hiện tại (<code>twin_ft.py</code>, v0.6). Phần 3 liệt kê từng ý tưởng, chỗ đặt nó trong repo và chế độ R nào nó nhắm tới.</p>
+  <div class="legend" aria-label="Chú giải màu sơ đồ">
+    <span><i class="sw" style="background:var(--frozen)"></i>LLM đóng băng</span>
+    <span><i class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></i>phần được huấn luyện</span>
+    <span><i class="sw" style="background:var(--warm-soft);border-color:var(--warm)"></i>tín hiệu thống kê / cộng tác (LR, MF, embedding người)</span>
+    <span><i class="sw" style="background:var(--panel)"></i>dữ liệu / văn bản</span>
+  </div>
+</header>
+
+<section>
+  <h2>Kết luận ngắn</h2>
+  <div class="verdict">
+    <div><span class="tag t-win">thắng baseline</span><h3>Twin có tín hiệu cộng tác</h3><p>Kim &amp; Lee (GSS) và CoLLM (MovieLens) đưa embedding người/câu học từ dữ liệu vào LLM. Đây là nhóm duy nhất đạt AUC ngang mức LR/MF ở cấp từng người. Họ không dựa vào prompt.</p></div>
+    <div><span class="tag t-win">thắng ở câu/nghiên cứu mới</span><h3>Tinh chỉnh trên dữ liệu hành vi lớn</h3><p>Centaur, Socrates, SubPOP thắng mô hình chuyên ngành hoặc GPT-4o khi gặp thí nghiệm, câu hỏi hay nhóm dân số chưa thấy. Họ đo ở cấp phân phối hoặc người được giữ lại, không đo ô người × câu so với LR.</p></div>
+    <div><span class="tag t-lose">chưa thắng LR</span><h3>Twin chỉ dùng prompt / hồ sơ</h3><p>Park et al., Twin-2K-500, các hồ sơ cấu trúc 2026: khoảng 85–88% trần test-retest, nhưng thêm dữ liệu cá nhân chỉ nhích được 1–2 điểm. Bài tinh chỉnh của Twin-2K (69,6%) còn thấp hơn prompt (71,7%).</p></div>
+  </div>
+  <div class="callout">
+    <strong>Ý nghĩa cho repo.</strong>
+    <p>Kết quả v0.4 của chính dự án khớp với bức tranh này. Đường zero-shot B9 thắng LR ở câu mới/lạnh (Twin-2K R2 +0,049, R6 +0,065; GSS R2 +0,104 AUC). Twin tinh chỉnh T* thì đứng yên ở bước 0, tức là bằng đúng LR. Lý do là kiến trúc và ngân sách huấn luyện (xem Phần 2), chứ không phải LLM thiếu tín hiệu.</p>
+  </div>
+</section>
+
+<section>
+  <h2>1 · Kiến trúc các mô hình</h2>
+
+  <!-- A. Kim & Lee -->
+  <article class="model">
+    <header><h3>AI-Augmented Surveys (Kim &amp; Lee)</h3><span class="tag t-win">gần nhất với bài toán</span><span class="src">arXiv 2305.09620 · GSS 1972–2021</span></header>
+    <div class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Sơ đồ Kim và Lee: văn bản câu hỏi qua LLM đóng băng, ghép với embedding người, câu và năm, qua MLP ra xác suất">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="10" y="20" width="150" height="44" rx="6" class="data"/><text x="85" y="40" text-anchor="middle">Văn bản câu hỏi</text><text x="85" y="55" text-anchor="middle" class="sm">"Có ủng hộ án tử hình?"</text>
+      <rect x="200" y="20" width="160" height="44" rx="6" class="frz"/><text x="280" y="40" text-anchor="middle">Alpaca-7B</text><text x="280" y="55" text-anchor="middle" class="sm">đóng băng, lấy embedding</text>
+      <rect x="10" y="88" width="150" height="34" rx="6" class="stat"/><text x="85" y="109" text-anchor="middle">embedding người e_p</text>
+      <rect x="10" y="132" width="150" height="34" rx="6" class="stat"/><text x="85" y="153" text-anchor="middle">embedding câu e_j</text>
+      <rect x="10" y="176" width="150" height="28" rx="6" class="stat"/><text x="85" y="194" text-anchor="middle">embedding năm e_t</text>
+      <rect x="400" y="70" width="130" height="80" rx="6" class="trn"/><text x="465" y="102" text-anchor="middle">ghép + MLP</text><text x="465" y="118" text-anchor="middle" class="sm">(học)</text>
+      <rect x="570" y="88" width="170" height="44" rx="6" class="out"/><text x="655" y="108" text-anchor="middle">P(y_pjt = 1)</text><text x="655" y="123" text-anchor="middle" class="sm">BCE trên ô đã quan sát</text>
+      <path d="M160 42H198" class="ar" marker-end="url(#a1)"/><path d="M360 42C385 42 380 90 398 92" class="ar" marker-end="url(#a1)"/>
+      <path d="M160 105H398" class="ar" marker-end="url(#a1)"/><path d="M160 149C300 149 360 128 398 125" class="ar" marker-end="url(#a1)"/>
+      <path d="M160 190C320 190 370 145 398 140" class="ar" marker-end="url(#a1)"/><path d="M530 110H568" class="ar" marker-end="url(#a1)"/>
+      <text x="200" y="88" class="sm">e_p, e_j, e_t khởi tạo ngẫu nhiên, học như MF</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Ý chính</b>Coi bài toán là hoàn thiện ma trận người × câu × năm. LLM chỉ mã hoá ngữ nghĩa câu hỏi, còn "cá nhân" nằm trong embedding học được (giống nhân tử MF).</div>
+      <div><b>So với baseline</b>Imputation AUC 0,87, retrodiction 0,86. Câu chưa từng hỏi chỉ đạt 0,73. Mức này ngang LR R1 GSS của repo (0,871), nghĩa là tiệm cận chứ không vượt.</div>
+      <div><b>Điểm đáng lấy</b>LLM đóng băng nên embedding chỉ cần tính một lần, rồi huấn luyện phần nhỏ phía trên rất nhiều epoch. Có thêm embedding thời kỳ cho các đợt khảo sát.</div>
+    </div>
+  </article>
+
+  <!-- B. CoLLM -->
+  <article class="model">
+    <header><h3>CoLLM / CCF-LLM</h3><span class="tag t-win">thắng MF trên MovieLens</span><span class="src">arXiv 2310.19488 · 2408.08564</span></header>
+    <div class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Sơ đồ CoLLM: mô hình cộng tác bên ngoài sinh embedding, qua lớp ánh xạ thành token trong prompt của LLM có LoRA">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="10" y="20" width="160" height="50" rx="6" class="stat"/><text x="90" y="42" text-anchor="middle">MF / LightGCN / SASRec</text><text x="90" y="58" text-anchor="middle" class="sm">huấn luyện riêng</text>
+      <rect x="210" y="25" width="120" height="40" rx="6" class="trn"/><text x="270" y="50" text-anchor="middle">ánh xạ g(·)</text>
+      <rect x="10" y="110" width="320" height="50" rx="6" class="data"/><text x="170" y="131" text-anchor="middle">Prompt: "User &lt;u&gt; đã xem …, phim &lt;i&gt; …"</text><text x="170" y="148" text-anchor="middle" class="sm">token &lt;u&gt;, &lt;i&gt; được thay bằng g(e_u), g(e_i)</text>
+      <rect x="380" y="60" width="170" height="70" rx="6" class="frz"/><rect x="380" y="112" width="170" height="18" rx="0" class="trn"/><text x="465" y="90" text-anchor="middle">LLM (Vicuna-7B)</text><text x="465" y="125" text-anchor="middle" class="sm">+ LoRA</text>
+      <rect x="590" y="75" width="150" height="40" rx="6" class="out"/><text x="665" y="100" text-anchor="middle">"Yes"/"No" → AUC</text>
+      <path d="M170 45H208" class="ar" marker-end="url(#a2)"/><path d="M270 65V108" class="ar" marker-end="url(#a2)"/>
+      <path d="M330 135C360 135 360 100 378 98" class="ar" marker-end="url(#a2)"/><path d="M550 95H588" class="ar" marker-end="url(#a2)"/>
+      <text x="380" y="160" class="sm">Bước 1: LoRA chỉ với văn bản. Bước 2: giữ LoRA, học g(·).</text>
+      <text x="380" y="176" class="sm">CCF-LLM: trộn chéo (cross-modal) thay vì chỉ thay token.</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Ý chính</b>Coi tín hiệu cộng tác là một "phương thức" riêng và ánh xạ nó vào không gian token. Mô hình cộng tác vẫn nằm ngoài LLM.</div>
+      <div><b>So với baseline</b>Theo bảng của bài, CoLLM hơn cả MF/CF thuần lẫn LLMRec chỉ dùng văn bản (TALLRec), mạnh nhất ở người/phim ấm. CCF-LLM hơn CoLLM trên ML-1M. Soft-prompt thuần còn kém hơn TALLRec. Số liệu bảng chưa được kiểm lại ở đây.</div>
+      <div><b>Điểm đáng lấy</b>Huấn luyện hai bước tách rời: LLM học đọc văn bản trước, sau đó mới học cách dùng token cộng tác. Twin hiện tại thì học tất cả cùng lúc từ điểm xuất phát LR.</div>
+    </div>
+  </article>
+
+  <!-- C. Centaur -->
+  <article class="model">
+    <header><h3>Centaur</h3><span class="tag t-win">thắng mô hình nhận thức</span><span class="src">Binz et al., Nature 644 (2025)</span></header>
+    <div class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Sơ đồ Centaur: 160 thí nghiệm chuyển thành văn bản, Llama 3.1 70B 4-bit với QLoRA, loss chỉ trên token lựa chọn của người">
+      <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="10" y="30" width="190" height="80" rx="6" class="data"/><text x="105" y="55" text-anchor="middle">Psych-101</text><text x="105" y="72" text-anchor="middle" class="sm">160 thí nghiệm, 60k người</text><text x="105" y="88" text-anchor="middle" class="sm">10,7 triệu lựa chọn → văn bản</text>
+      <rect x="240" y="30" width="230" height="80" rx="6" class="frz"/><rect x="240" y="90" width="230" height="20" class="trn"/><text x="355" y="60" text-anchor="middle">Llama 3.1 70B (NF4)</text><text x="355" y="104" text-anchor="middle" class="sm">QLoRA r=8 trên mọi lớp</text>
+      <rect x="510" y="30" width="230" height="80" rx="6" class="out"/><text x="625" y="55" text-anchor="middle">Loss chỉ trên token</text><text x="625" y="72" text-anchor="middle">"&lt;&lt;lựa chọn&gt;&gt;" của người</text><text x="625" y="90" text-anchor="middle" class="sm">cả phiên của một người trong 1 ngữ cảnh</text>
+      <path d="M200 70H238" class="ar" marker-end="url(#a3)"/><path d="M470 70H508" class="ar" marker-end="url(#a3)"/>
+      <text x="10" y="140" class="sm">Toàn bộ lịch sử của người (câu hỏi → lựa chọn → phản hồi …) nằm trong một ngữ cảnh, nên mô hình tự học "người này" theo kiểu in-context.</text>
+      <text x="10" y="158" class="sm">Không có ID người và không có embedding người.</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Ý chính</b>Một mô hình cho mọi thí nghiệm. Định dạng văn bản thống nhất và loss chỉ đặt lên câu trả lời của người.</div>
+      <div><b>So với baseline</b>Dự báo người được giữ lại tốt hơn mô hình nhận thức chuyên ngành ở gần như mọi thí nghiệm, và tổng quát hoá được sang cover story hay miền mới.</div>
+      <div><b>Điểm đáng lấy</b>Đưa nhiều câu trả lời của cùng một người vào chung ngữ cảnh, rồi đặt loss cho mọi câu thay vì một ô mỗi episode. Mỗi lượt forward cho nhiều tín hiệu hơn hẳn.</div>
+    </div>
+  </article>
+
+  <!-- D. Socrates + SubPOP -->
+  <article class="model">
+    <header><h3>Socrates (SocSci210) và SubPOP</h3><span class="tag t-tie">thắng ở cấp phân phối</span><span class="src">Kolluri et al., EMNLP 2025 · Suh et al., ACL 2025</span></header>
+    <div class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Sơ đồ Socrates và SubPOP: nhân khẩu hoặc nhóm cộng câu hỏi vào LLM tinh chỉnh, loss trên phân phối câu trả lời">
+      <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="10" y="20" width="210" height="48" rx="6" class="data"/><text x="115" y="40" text-anchor="middle">Socrates: nhân khẩu người +</text><text x="115" y="56" text-anchor="middle">điều kiện thí nghiệm + câu hỏi</text>
+      <rect x="10" y="100" width="210" height="48" rx="6" class="data"/><text x="115" y="120" text-anchor="middle">SubPOP: mô tả nhóm dân số +</text><text x="115" y="136" text-anchor="middle">câu hỏi (Pew ATP)</text>
+      <rect x="270" y="45" width="200" height="80" rx="6" class="frz"/><rect x="270" y="105" width="200" height="20" class="trn"/><text x="370" y="75" text-anchor="middle">Qwen2.5-14B / Llama-3-8B</text><text x="370" y="118" text-anchor="middle" class="sm">tinh chỉnh (LoRA / full)</text>
+      <rect x="520" y="25" width="220" height="48" rx="6" class="out"/><text x="630" y="45" text-anchor="middle">Socrates: câu trả lời của từng người</text><text x="630" y="61" text-anchor="middle" class="sm">đo theo phân phối điều kiện</text>
+      <rect x="520" y="100" width="220" height="48" rx="6" class="out"/><text x="630" y="120" text-anchor="middle">SubPOP: phân phối đáp án nhóm</text><text x="630" y="136" text-anchor="middle" class="sm">loss khớp phân phối (CE mềm)</text>
+      <path d="M220 44C250 44 250 70 268 72" class="ar" marker-end="url(#a4)"/><path d="M220 124C250 124 250 100 268 98" class="ar" marker-end="url(#a4)"/>
+      <path d="M470 75C495 75 495 50 518 50" class="ar" marker-end="url(#a4)"/><path d="M470 95C495 95 495 122 518 122" class="ar" marker-end="url(#a4)"/>
+      <text x="10" y="176" class="sm">Socrates: 2,9 triệu câu trả lời từ 210 thí nghiệm TESS. SubPOP: 3.362 câu, 70k cặp nhóm–phân phối; kiểm định trên GSS và OpinionQA.</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Ý chính</b>Tinh chỉnh trên dữ liệu khảo sát/thí nghiệm thật ở quy mô lớn. Kiểm định trên nghiên cứu, câu hỏi và nhóm chưa thấy.</div>
+      <div><b>So với baseline</b>Socrates-Qwen-14B khớp phân phối người hơn base 26% và hơn GPT-4o 13% ở nghiên cứu chưa thấy. SubPOP giảm khoảng cách Wasserstein 32–46%. Cả hai không so với LR ở cấp ô.</div>
+      <div><b>Điểm đáng lấy</b>Loss phụ ở cấp phân phối (trung bình câu theo nhóm) để giảm méo mó cấp mẫu mà <code>twin_fidelity.py</code> đang đo. Có thể tiền huấn luyện trên GSS rồi chuyển sang Twin-2K.</div>
+    </div>
+  </article>
+
+  <!-- E. Prompt twins -->
+  <article class="model">
+    <header><h3>Twin prompt: Park et al., Twin-2K-500, hồ sơ BDE</h3><span class="tag t-lose">dưới baseline ở cấp người</span><span class="src">arXiv 2411.10109 · 2505.17479 · 2611.08730</span></header>
+    <div class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Sơ đồ twin prompt: phỏng vấn hoặc câu trả lời cũ được nén thành hồ sơ, đưa vào prompt của LLM đóng băng">
+      <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="10" y="30" width="180" height="70" rx="6" class="data"/><text x="100" y="55" text-anchor="middle">Phỏng vấn 2 giờ (Park)</text><text x="100" y="72" text-anchor="middle">hoặc 500 câu (Twin-2K)</text>
+      <rect x="230" y="30" width="190" height="70" rx="6" class="frz"/><text x="325" y="55" text-anchor="middle">LLM trích hồ sơ</text><text x="325" y="72" text-anchor="middle" class="sm">BDE: Background /</text><text x="325" y="86" text-anchor="middle" class="sm">Decision / Evaluation</text>
+      <rect x="460" y="30" width="140" height="70" rx="6" class="frz"/><text x="530" y="60" text-anchor="middle">GPT-4.x</text><text x="530" y="76" text-anchor="middle" class="sm">không tinh chỉnh</text>
+      <rect x="630" y="45" width="120" height="40" rx="6" class="out"/><text x="690" y="70" text-anchor="middle">đáp án</text>
+      <path d="M190 65H228" class="ar" marker-end="url(#a5)"/><path d="M420 65H458" class="ar" marker-end="url(#a5)"/><path d="M600 65H628" class="ar" marker-end="url(#a5)"/>
+      <text x="10" y="132" class="sm">Park: 85% của trần test-retest 2 tuần trên GSS. Twin-2K: 71,7% accuracy ≈ 87,7% test-retest. BDE so với bản ghi thô: +1,2–1,4 điểm.</text>
+      <text x="10" y="150" class="sm">Peng et al.: twin cá thể hoá kém, khuôn mẫu theo nhân khẩu. Thêm dữ liệu cá nhân không hơn đáng kể so với chỉ có nhân khẩu.</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Ý chính</b>"Cá nhân" nằm hoàn toàn trong văn bản của prompt, không có tham số nào học từ nhãn.</div>
+      <div><b>So với baseline</b>Không vượt baseline thống kê cùng thông tin. Twin-2K tinh chỉnh GPT-4.1-mini với 500 mẫu chỉ đạt 69,6%, thấp hơn prompt.</div>
+      <div><b>Điểm đáng lấy</b>Chỉ phần biểu diễn văn bản: thay dòng top-k câu trả lời (T4) bằng hồ sơ có cấu trúc kiểu BDE.</div>
+    </div>
+  </article>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Mô hình</th><th>"Cá nhân" nằm ở</th><th>Huấn luyện</th><th>Baseline bị vượt</th><th>Cấp đo</th><th>Mức gần với repo</th></tr></thead>
+    <tbody>
+      <tr><td>Kim &amp; Lee</td><td>embedding người học được</td><td>LLM đóng băng + MLP</td><td>tiệm cận MF; AUC 0,86–0,87</td><td>ô người × câu</td><td class="num">rất cao (GSS)</td></tr>
+      <tr><td>CoLLM / CCF-LLM</td><td>embedding CF → token</td><td>LoRA, rồi ánh xạ</td><td>MF, TALLRec</td><td>ô user × item</td><td class="num">rất cao (ML-1M)</td></tr>
+      <tr><td>Centaur</td><td>lịch sử trong ngữ cảnh</td><td>QLoRA 70B, 10,7M lựa chọn</td><td>mô hình nhận thức</td><td>người giữ lại</td><td class="num">trung bình</td></tr>
+      <tr><td>Socrates</td><td>nhân khẩu + điều kiện</td><td>tinh chỉnh 8B/14B</td><td>base, GPT-4o</td><td>phân phối</td><td class="num">trung bình (R2)</td></tr>
+      <tr><td>SubPOP</td><td>mô tả nhóm</td><td>tinh chỉnh khớp phân phối</td><td>prompt baselines</td><td>phân phối nhóm</td><td class="num">thấp–TB</td></tr>
+      <tr><td>Park / Twin-2K / BDE</td><td>văn bản hồ sơ</td><td>không (prompt)</td><td>không</td><td>người</td><td class="num">thấp (đầu vào)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>2 · Twin hiện tại (LRMF Twin v0.6)</h2>
+  <article class="model">
+    <header><h3><code>TwinModel</code> trong <code>twin_ft.py</code></h3><span class="src">Qwen2.5-1.5B/7B · LoRA r=16 · head khởi tạo 0 · skip w_s=(1,0)</span></header>
+    <div class="fig"><svg viewBox="0 0 900 330" role="img" aria-label="Sơ đồ twin hiện tại: logit LR và B2, nhân tử MF và văn bản thành token, qua Qwen LoRA, LayerNorm, head khởi tạo 0, cộng skip từ logit LR, Platt ra xác suất. Đánh dấu ba điểm nghẽn.">
+      <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <!-- inputs -->
+      <rect x="10" y="20" width="200" height="56" rx="6" class="stat"/><text x="110" y="42" text-anchor="middle">T1: logit LR, logit B2</text><text x="110" y="60" text-anchor="middle" class="sm mono">s_pj ∈ ℝ²</text>
+      <rect x="10" y="92" width="200" height="56" rx="6" class="stat"/><text x="110" y="114" text-anchor="middle">MF: u_p, v_j (T2 sinh v_j)</text><text x="110" y="132" text-anchor="middle" class="sm mono">ℝ^rank</text>
+      <rect x="10" y="164" width="200" height="72" rx="6" class="data"/><text x="110" y="186" text-anchor="middle">Văn bản (≤192 token)</text><text x="110" y="203" text-anchor="middle" class="sm">nhân khẩu + top-k câu (T4)</text><text x="110" y="218" text-anchor="middle" class="sm">+ câu hỏi + đáp án đích</text>
+      <!-- projections -->
+      <rect x="250" y="20" width="110" height="56" rx="6" class="trn"/><text x="305" y="52" text-anchor="middle" class="mono">proj_s</text>
+      <rect x="250" y="92" width="110" height="56" rx="6" class="trn"/><text x="305" y="124" text-anchor="middle" class="mono">proj_u, proj_v</text>
+      <rect x="250" y="164" width="110" height="72" rx="6" class="frz"/><text x="305" y="204" text-anchor="middle">tokenizer</text>
+      <!-- LLM -->
+      <rect x="400" y="40" width="190" height="180" rx="6" class="frz"/><rect x="400" y="190" width="190" height="30" class="trn"/>
+      <text x="495" y="100" text-anchor="middle">Qwen2.5 (fp32 / NF4)</text><text x="495" y="118" text-anchor="middle" class="sm">[s][u][v] + token văn bản</text><text x="495" y="210" text-anchor="middle" class="sm">LoRA r=16, lr 1e-4</text>
+      <!-- head -->
+      <rect x="630" y="95" width="110" height="34" rx="6" class="trn"/><text x="685" y="116" text-anchor="middle" class="mono">LayerNorm</text>
+      <rect x="630" y="145" width="110" height="34" rx="6" class="trn"/><text x="685" y="166" text-anchor="middle" class="mono">head (=0)</text>
+      <circle cx="790" cy="162" r="14" class="out"/><text x="790" y="167" text-anchor="middle">+</text>
+      <rect x="770" y="230" width="120" height="44" rx="6" class="out"/><text x="830" y="250" text-anchor="middle">Platt → p̂</text><text x="830" y="265" text-anchor="middle" class="sm">chỉ khi bước tốt nhất &gt; 0</text>
+      <!-- skip -->
+      <path d="M210 30C520 -5 790 0 790 146" class="ar-hot" marker-end="url(#a6)"/><text x="470" y="18" class="sm">skip w_s·s, khởi tạo (1, 0): bước 0 = LR</text>
+      <!-- arrows -->
+      <path d="M210 48H248" class="ar" marker-end="url(#a6)"/><path d="M210 120H248" class="ar" marker-end="url(#a6)"/><path d="M210 200H248" class="ar" marker-end="url(#a6)"/>
+      <path d="M360 48C385 48 380 80 398 82" class="ar" marker-end="url(#a6)"/><path d="M360 120H398" class="ar" marker-end="url(#a6)"/><path d="M360 200C380 200 380 170 398 168" class="ar" marker-end="url(#a6)"/>
+      <path d="M590 112H628" class="ar" marker-end="url(#a6)"/><path d="M685 129V143" class="ar" marker-end="url(#a6)"/><path d="M740 162H774" class="ar" marker-end="url(#a6)"/><path d="M790 176V228" class="ar" marker-end="url(#a6)"/>
+      <!-- bottlenecks -->
+      <circle cx="650" cy="200" r="10" class="bad"/><text x="650" y="204" text-anchor="middle" style="fill:var(--panel);font-weight:600">1</text>
+      <circle cx="590" cy="250" r="10" class="bad"/><text x="590" y="254" text-anchor="middle" style="fill:var(--panel);font-weight:600">2</text>
+      <circle cx="250" cy="260" r="10" class="bad"/><text x="250" y="264" text-anchor="middle" style="fill:var(--panel);font-weight:600">3</text>
+      <text x="668" y="204" class="sm">head=0 ⇒ ∂z/∂h = 0: LoRA gần như không nhận gradient lúc đầu</text>
+      <text x="608" y="254" class="sm">~45 s/bước (7B, T4): ~100 bước / 90 phút</text>
+      <text x="268" y="264" class="sm">1 episode = 1 ô: mỗi lượt forward chỉ cho 1 nhãn</text>
+      <text x="10" y="305" class="sm">Kết quả v0.4 (Twin-2K): checkpoint tốt nhất = bước 0 ở R1, R2, R4, R5 → T* trùng LR, Shapley 50%. Còn zero-shot T5 + combine (B9) thắng ở R2/R6.</text>
+    </svg></div>
+    <div class="facts">
+      <div><b>Đã tốt</b>Có thiết kế "không thể tệ hơn LR": skip + early stopping. Có token cộng tác giống CoLLM, episode mô phỏng chế độ (DropoutNet), và bộ đo độ trung thành theo Toubia/Peng.</div>
+      <div><b>Nghẽn 1: khởi tạo 0</b>Head bằng 0 nên gradient vào LoRA tỉ lệ với trọng số head, lúc đầu gần 0. Ngân sách chỉ khoảng 100–400 bước nên LLM không kịp học. Kiểu khởi tạo zero-conv chỉ ổn khi có nhiều bước huấn luyện.</div>
+      <div><b>Nghẽn 2 và 3: ngân sách</b>Lan truyền ngược qua 7B cho từng ô, mỗi episode chỉ một nhãn. Kim &amp; Lee và Centaur đều tránh được cả hai.</div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>3 · Thừa hưởng gì, đặt ở đâu</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Ý tưởng</th><th>Lấy từ</th><th>Sửa ở đâu trong repo</th><th>Nhắm chế độ</th><th>Chi phí</th></tr></thead>
+    <tbody>
+      <tr><td><b>LLM đóng băng, cache hidden state.</b> Tính một lần embedding câu hỏi + embedding đoạn bằng chứng, rồi huấn luyện head/MLP hàng nghìn bước trên CPU/GPU nhỏ</td><td>Kim &amp; Lee</td><td><code>twin_ft.py</code>: chế độ <code>--ft-frozen</code>; tái dùng embedding T2 (<code>t2_encoder.py</code>)</td><td>R1–R6, nhất là R2/R6</td><td class="num">thấp</td></tr>
+      <tr><td><b>Huấn luyện hai bước.</b> (a) LoRA + head chỉ với văn bản, không skip. (b) Đóng LoRA, học proj_s/u/v + skip</td><td>CoLLM</td><td><code>train()</code> trong <code>twin_ft.py</code>: hai pha, lr riêng</td><td>R1, R4</td><td class="num">TB</td></tr>
+      <tr><td><b>Bỏ head=0.</b> Khởi tạo head nhỏ ngẫu nhiên, hoặc dự báo phần dư y − p_LR với warm-up head trước LoRA</td><td>thực hành chung (ControlNet cần nhiều bước)</td><td><code>TwinModel.__init__</code></td><td>tất cả</td><td class="num">rất thấp</td></tr>
+      <tr><td><b>Nhiều nhãn mỗi lượt forward.</b> Một prompt chứa lịch sử của người + K câu đích, loss trên token đáp án của từng câu</td><td>Centaur</td><td><code>build_episodes</code>, <code>build_text</code></td><td>R1, R4, R5</td><td class="num">TB</td></tr>
+      <tr><td><b>Embedding thời kỳ.</b> e_t cho năm GSS / quý MovieLens</td><td>Kim &amp; Lee</td><td>thêm <code>proj_t</code> cạnh proj_u/v</td><td>R3</td><td class="num">thấp</td></tr>
+      <tr><td><b>Loss phụ cấp phân phối.</b> Khớp trung bình câu theo nhóm nhân khẩu</td><td>SubPOP, Socrates</td><td>loss trong <code>twin_ft.py</code>; đo bằng <code>twin_fidelity.py</code></td><td>R2, R5 + độ trung thành</td><td class="num">thấp</td></tr>
+      <tr><td><b>Tiền huấn luyện chéo bộ dữ liệu.</b> Tinh chỉnh trên GSS (36k người × 380 câu), rồi chuyển sang Twin-2K</td><td>Socrates, Centaur</td><td><code>kaggle/run_full.py</code>: một engine dùng chung</td><td>R2, R6</td><td class="num">cao</td></tr>
+      <tr><td><b>Hồ sơ có cấu trúc.</b> Thay dòng top-k câu bằng khối Background / Decision / Evaluation</td><td>BDE 2026</td><td><code>t4_retrieval.py</code>, <code>build_text</code></td><td>R4, R5</td><td class="num">thấp</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Thứ tự đề xuất</h3>
+  <ol class="plan">
+    <li><b>Bỏ head=0 + cache hidden state (Kim &amp; Lee).</b> Rẻ nhất và gỡ được cả nghẽn 1 lẫn nghẽn 2. Nếu twin đóng băng đã vượt LR ở R2/R6 (zero-shot B9 cho thấy tín hiệu có ở đó), giả thuyết "LLM thêm thông tin" được kiểm chứng mà không cần LoRA.</li>
+    <li><b>Hai bước kiểu CoLLM</b> cho R1/R4, nơi MF đã hơn LR (R4: B2 +0,011 AUC). Mục tiêu là T* &gt; B2, chứ không chỉ T* &gt; LR.</li>
+    <li><b>Nhiều nhãn mỗi lượt forward (Centaur)</b> khi bước 1 còn thiếu dữ liệu: tăng số nhãn mỗi giây GPU lên K lần.</li>
+    <li><b>Loss phân phối + tiền huấn luyện chéo</b> sau cùng. Hai việc này nhắm vào độ trung thành của twin cá nhân hơn là AUC.</li>
+  </ol>
+  <div class="callout">
+    <strong>Giới hạn của khảo sát này</strong>
+    <p>Đây là quét nhanh, chưa phải tổng quan hệ thống. Số liệu lấy từ abstract/trang tóm tắt; bảng chi tiết của CoLLM và CCF-LLM chưa đọc lại. Không bài nào ở trên so twin với LR theo cùng giao thức R1–R6 của repo, nên câu "vượt baseline" chỉ đúng trong giao thức riêng của từng bài.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Nguồn</h2>
+  <ul class="refs">
+    <li><a href="https://arxiv.org/abs/2305.09620">Kim &amp; Lee — AI-Augmented Surveys (arXiv 2305.09620)</a></li>
+    <li><a href="https://arxiv.org/abs/2310.19488">Zhang et al. — CoLLM (arXiv 2310.19488)</a> · <a href="https://arxiv.org/abs/2408.08564">CCF-LLM (arXiv 2408.08564)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/40604288/">Binz et al. — A foundation model to predict and capture human cognition, Nature 2025</a></li>
+    <li><a href="https://arxiv.org/abs/2509.05830">Kolluri et al. — Finetuning LLMs for Human Behavior Prediction (EMNLP 2025)</a></li>
+    <li><a href="https://arxiv.org/abs/2502.16761">Suh et al. — Language Model Fine-Tuning on Scaled Survey Data (ACL 2025)</a></li>
+    <li><a href="https://arxiv.org/abs/2411.10109">Park et al. — Generative Agent Simulations of 1,000 People</a></li>
+    <li><a href="https://arxiv.org/abs/2505.17479">Toubia et al. — Twin-2K-500</a> · <a href="https://arxiv.org/pdf/2611.08730">Structuring Survey Histories for LLM Digital Twins (2026)</a> · <a href="https://arxiv.org/pdf/2509.19088">Peng et al. — Funhouse Mirrors</a></li>
+    <li><a href="https://arxiv.org/html/2606.09351">Imputation of Public Opinion Data with LLMs (2026)</a> · <a href="https://arxiv.org/html/2610.29645">LLMs as survey respondents vs semantic baselines (2026)</a></li>
+  </ul>
+  <p class="lede" style="font-size:.82rem">Khảo sát có hỗ trợ của AI (Claude). Số liệu trích từ abstract và trang tóm tắt của bài gốc; cần đối chiếu bảng gốc trước khi trích dẫn trong bài viết.</p>
+</section>
+
+</div>
