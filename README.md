@@ -8,29 +8,26 @@ Mã nguồn và hạ tầng thực nghiệm của đề tài GNWT-TM, viết the
 *A hợp đúng với B* (Joel, Eastwick & Finkel 2017). Các hệ twin hiện có chỉ chấm một điểm cuối phiên và chưa thắng
 được hồi quy logistic khi hai bên có cùng lượng thông tin.
 
-**Ý tưởng.** Mỗi người có một twin. Twin là một phần riêng, làm trước: được thiết kế và kiểm chứng cho đến khi dự
-đoán đúng câu trả lời của người gốc (nhờ nền thống kê LR + MF). Khi twin đã chạy hiệu quả mới được đưa vào mô hình,
-nơi nó trò chuyện thử với twin của người khác: tiết lộ thông tin, hỏi đáp, thảo luận, suy luận về đối phương và
-phản ứng. Thiện cảm thay đổi theo từng lượt, xuất phát từ thiện cảm ban đầu tính từ hồ sơ.
+**Ý tưởng.** Mỗi người có một twin. Hai twin trò chuyện thử trong một buổi hẹn mô phỏng: hỏi đáp, tiết lộ, thảo
+luận, rồi thẩm định đối phương. Lúc đầu mỗi twin chỉ biết thông tin cơ bản của đối phương (tuổi, chủng tộc, ngành);
+mọi thứ khác phải đến qua trao đổi. Thiện cảm thay đổi theo từng vòng, xuất phát từ thiện cảm ban đầu a⁰ tính từ hồ
+sơ ở Stage 1.
 
 **Câu hỏi chính.** Cuộc trao đổi giữa các twin thêm được bao nhiêu giá trị dự báo so với chỉ dùng hồ sơ, và giá
 trị đó nằm ở đâu?
 
 ## Kiến trúc tổng thể
 
+![Kiến trúc GNWT-TM](stage2/reports/img/gnwt_architecture.svg)
+
 | Khối | Đầu vào | Đầu ra | Trạng thái | Thư mục |
 |---|---|---|---|---|
 | Stage 1: Thiện cảm ban đầu | Hồ sơ hai người, câu ngữ cảnh | a⁰(i→j), a⁰(j→i), m⁰ | Đã hiện thực | [`stage1/`](stage1/README.md) |
-| Twin (phần riêng, làm trước) | Câu trả lời và hồ sơ của một người | Twin dự đoán được câu trả lời của người gốc | Đã hiện thực (v0.5) | [`stage2/`](stage2/README.md) |
-| Stage 2: Trao đổi giữa twin | Hai twin, a⁰ hai chiều | Quỹ đạo thiện cảm, suy luận và phản ứng mới | Đã thiết kế ý tưởng | chưa có |
-| Matching (gộp Stage 3 và 4) | — | — | Chưa thực hiện | chưa có |
+| Stage 2: Hai bộ xử lý quanh twin bất kỳ + hội thoại | Hồ sơ hai người, a⁰ hai chiều, twin bất kỳ | Quỹ đạo thiện cảm a_t, thẩm định cuối buổi, P(dec), P(match) | Đã hiện thực (twinconv 0.7), chưa chạy LLM thật | [`stage2/`](stage2/README.md) |
+| Stage 3: Matching | P(match) của mọi cặp | Ghép đôi 1-n, n-n | Mới là khung, chưa chọn thuật toán | chưa có |
 
-> **Lưu ý tên thư mục.** Thư mục `stage2/` chứa **khối Twin** (LR + MF twin), không phải Stage 2 "trao đổi giữa
-> twin" của đề cương. Khi Stage 2 trao đổi được hiện thực, nó sẽ có thư mục riêng.
-
-Mỗi thư mục là một dự án độc lập (có `pyproject.toml`, `tests/`, `data/`, `result/` riêng); chạy lệnh từ chính thư
-mục đó. Ở gốc chỉ còn hạ tầng GNWT dùng chung: `config/params.yaml` và `src/gnwt/` (`Params`, `config_hash`,
-schema CSDL).
+Mỗi thư mục là một dự án độc lập (có `pyproject.toml`, `tests/`, `result/` riêng); chạy lệnh từ chính thư mục đó.
+Hạ tầng GNWT dùng chung ở gốc: `config/params.yaml` (số vòng T, κ⁺, κ⁻ của thiện cảm) và `src/gnwt/`.
 
 ## Stage 1: Thiện cảm ban đầu ([`stage1/`](stage1/README.md))
 
@@ -70,118 +67,62 @@ stage1/
 Chưa ước lượng được: Speed Dating không có Big Five (khối Big Five để khuyết); hồ sơ danh mục và nhãn bộ đọc cần
 người chấm. Chi tiết: [stage1/README.md](stage1/README.md).
 
-## Twin: phần thiết kế riêng ([`stage2/`](stage2/README.md))
+## Stage 2: Hội thoại giữa các twin ([`stage2/`](stage2/README.md))
 
-Twin độc lập với mô hình: thiết kế và kiểm chứng trước, với mục tiêu thắng hồi quy logistic trên các bộ dữ liệu
-thông dụng. Chỉ khi twin chạy hiệu quả mới đưa vào Stage 2.
+Stage 2 gồm hai phần: **hai bộ xử lý quanh twin bất kỳ** và **hội thoại** giữa hai twin.
 
-**Căn cứ.** Twin chỉ dùng prompt thua LR trên GSS và WVS vì câu trả lời co về trung bình và nghiêng về chuẩn mực;
-những bài tiệm cận hoặc vượt baseline đều thêm giám sát bằng nhãn thật của từng người (Park et al. 2024;
-Twin-2K-500).
+### 2.1 Hai bộ xử lý quanh twin bất kỳ (`src/twinconv/adapter.py`)
 
-**Thiết kế hiện tại (v0.5).** Twin là một LLM tinh chỉnh (LoRA / QLoRA) và là **bộ dự đoán chính** cho mỗi ô người ×
-câu. LR và MF là đầu vào của twin: logit LR và logit LR + MF đi vào dưới dạng token mềm kèm kết nối tắt, nhân tử
-MF đi vào dưới dạng token người / câu, cùng với văn bản (nhân khẩu, top-k câu trả lời của chính người, câu hỏi).
-Kết nối tắt khởi tạo sao cho bước 0 đúng bằng LR, nên twin chỉ được giữ khi hạ log-loss kiểm định dưới LR. Đường
-"twin zero-shot sửa phần dư + cổng + super learner" (T5–T9) của đề cương được giữ làm ablation.
+Twin của người khác giữ nguyên mã; dữ liệu được làm khớp với twin, không phải twin bị sửa cho khớp dữ liệu.
+Twin chỉ cần một hàm `answer(x, options)` (L0); `appraise` (L1, tự thẩm định), `speak` (L2, tự chọn lượt),
+`observe`, `reset` là tuỳ chọn. Mỗi twin khai báo một `TwinSpec`: định dạng vào, định dạng ra, thang đo gốc, năng lực.
 
-```
- văn bản (nhân khẩu, top-k câu trả lời T4, câu hỏi) ─┐
- logit LR, logit B2 = LR + MF (T1)  ── token + tắt ──┼──► LLM_LoRA ──► head ──► z = w_s·s + head(...) ──► Platt ──► p̂
- nhân tử MF u_p, v_j (câu mới: T2 sinh v_j)  ─ token ┘     w_s khởi tạo (1, 0), head khởi tạo 0: bước 0 = LR
-```
+| Bộ xử lý | Việc làm |
+|---|---|
+| Vào (`InputProcessor`) | 1. Cổng thông tin: chỉ cho qua mục public và mục đối phương đã nói; không bao giờ mục thẩm định hay nhãn. 2. Ánh xạ Item sang câu hỏi + options, ứng viên lượt sang mô tả. 3. Đưa về định dạng gốc: `prompt` (văn bản) hoặc `record` (dict JSON). |
+| Ra (`OutputProcessor`) | Đọc mọi kiểu kết quả (vector xác suất, chữ cái, số trên thang gốc, JSON, văn bản trùng option), đưa về options của Item, chuẩn hoá Σp = 1. Không đọc được thì phân phối đều + gắn cờ (ghi trong `manifest.json`). |
+| `AdaptedTwin` | Ghép twin gốc + `TwinSpec` thành `Twin` mà kênh hội thoại dùng; mục người thật đã trả lời luôn lấy giá trị thật. |
 
-| Khối | Vai trò | Gọi LLM |
-|---|---|---|
-| T1 Nền LR + MF | LR theo câu + MF; đầu vào của twin và baseline; MF chỉ nhận khi thắng LR | Không |
-| T2 Mã hoá câu hỏi | Embedding câu hỏi → kernel ridge → tham số câu cho câu mới / lạnh, co Bühlmann κ | Embedding, offline |
-| T3 Tiền nghiệm người thưa | Điểm xuất phát cho người ít câu trả lời, trọng số ω cross-fit | 1 lần mỗi người |
-| T4 Truy hồi bằng chứng | Top-k câu trả lời liên quan của chính người đó | Không |
-| Twin trung tâm | LLM LoRA đọc token thống kê, token MF và bằng chứng; Platt trên kiểm định | Tinh chỉnh |
-| T5–T9 (ablation) | Twin zero-shot, trực giao hoá, cổng, super learner, Platt | T5 |
+Hai twin có sẵn, khác mức nhất, chọn bằng `--twin persona|agent|both`:
+- `persona` (Argyle et al. 2023, *Political Analysis*): prompt backstory từ câu trả lời của chính người đó, xác suất
+  lấy từ token đáp án; không nhớ, không học (L0).
+- `agent` (Park et al. 2023, UIST, Generative Agents): memory stream, truy hồi recency + importance + relevance,
+  phản tư, lập kế hoạch (L0, L1, L2).
 
-**Twin cá nhân.** Mỗi người có một `PersonTwin` (danh tính, bộ nhớ câu trả lời, trạng thái a_p, c_p, u_p, nhật ký
-cập nhật); phần dùng chung `TwinPopulation` và engine LLM được đóng băng. `observe()` + `refresh()` cập nhật twin
-không huấn luyện lại; `ask()` / `sample()` trả lời. Độ trung thành đo theo người: accuracy so với trần test-retest
-(đợt 4 Twin-2K), tương quan giữa người, tỉ lệ phân tán, mức khuôn mẫu, méo mó cấp mẫu, chênh lệch nhóm nhân khẩu,
-tự nhất quán.
+### 2.2 Hội thoại (`src/twinconv/engine.py`)
 
-**Chế độ dữ liệu.** Báo cáo riêng từng vùng thay vì một con số gộp:
-
-| Chế độ | Twin-2K-500 | GSS 2000–2024 | MovieLens-1M |
-|---|---|---|---|
-| R1 dày (ô ngẫu nhiên) | có | có | có |
-| R2 câu mới (không câu trả lời nào) | có | có | có (phim mới) |
-| R3 đợt khuyết (khối câu × đợt) | trống (không có đợt) | có (câu × năm) | có (phim × quý) |
-| R4 người thưa (10 câu đã biết) | có | có | có |
-| R5 người mới (chỉ nhân khẩu) | có | có | có |
-| R6 câu lạnh (5 câu trả lời) | có | có | có |
-
-**Cấu trúc thư mục**
+- **Hai twin chỉ gặp nhau qua kênh hội thoại chung**, không gọi nhau, không đọc hồ sơ của nhau. Mỗi bên có hồ sơ
+  riêng, niềm tin riêng về đối phương (lúc đầu chỉ biết tuổi, chủng tộc, ngành; Gaussian theo hiệp phương sai quần
+  thể) và thiện cảm a_t riêng.
+- **Lượt nói** là `Act`: ASK (hỏi, đối phương ANSWER), DISCLOSE (tự kể), DISCUSS (cùng kể). Chính sách mặc định chọn
+  mục giảm bất định nhiều nhất trong tầng đang mở; `--policy twin` để twin có L2 tự chọn. Mọi `Act` phát tới cả hai twin.
+- **Giá trị thật thắng**: mục người thật đã trả lời thì kênh lấy thẳng từ hồ sơ; twin chỉ đoán mục thiếu.
+- **Cuối mỗi vòng** mỗi twin thẩm định đối phương chỉ với những gì đã nghe; P(dec) cập nhật thiện cảm neo a⁰:
+  l_t = l_{t−1} + κ·(logit P_t(dec) − l_{t−1}), κ⁻ > κ⁺. a_t không giảm thì vòng sau được hỏi mục sâu hơn
+  (Social Penetration). Sau T vòng, bộ đọc ra cho P(dec) hai chiều và P(match) cho Stage 3.
+- **Đánh giá**: A0 (a⁰), A1 (mô hình hồ sơ cặp), A2a / A2b (twin thẩm định một lần, chỉ biết public / thấy hết),
+  A3 (hội thoại), A4 (giả dược), A3 + A1; cross-fit leave-one-wave-out, bootstrap theo người chọn.
 
 ```
 stage2/
-  pyproject.toml, CHANGELOG.md, README.md
-  src/lrmf_twin/
-    data/fetch.py                  T0 tải Twin-2K-500 (HF, kèm sha256 manifest)
-    data/twin2k.py, gss.py,        T0 nạp + nhị phân hoá + cache (Twin-2K; GSS: NORC Stata, 36.055 người × 380 câu;
-      movielens.py                   MovieLens-1M: 6.040 user × 3.043 phim); load_retest cho đợt 4
-    regimes.py                     fold R1–R6
-    features.py                    đặc trưng câu trả lời của người, chỉ từ ô huấn luyện
-    t1_base.py, tuning.py          T1 LR theo câu + MF (L-BFGS, GPU nếu có); C, λ, hạng học trên kiểm định lồng
-    t2_encoder.py                  T2 embedding câu hỏi → tham số câu, co Bühlmann κ
-    t3_prior.py                    T3 tiền nghiệm LLM cho người thưa (ω cross-fit)
-    t4_retrieval.py                T4 truy hồi top-k câu của người
-    t5_twin.py                     twin zero-shot T5a/T5b (ablation)
-    combine.py                     T6 trực giao hoá, T7 cổng, T8 super learner, T9 Platt (ablation)
-    twin_ft.py                     TWIN TRUNG TÂM: LoRA/QLoRA, token thống kê + kết nối tắt, token MF, episode
-                                     mô phỏng chế độ, dừng sớm + Platt, tiến trình con, TwinEngine
-    twin_person.py                 PersonTwin, TwinPopulation, save_registry / load_registry
-    twin_study.py                  nghiên cứu twin (--twin): panel giữ lại, đường cập nhật k = 0,10,50,all
-    twin_fidelity.py               các thước đo độ trung thành
-    pipeline.py                    chạy một chế độ, mọi thứ ngoài fold
-    llm.py                         client transformers (hf:) / Ollama / OpenAI / mock
-    metrics.py                     AUC, log-loss, Brier, bootstrap theo người, LR test, Shapley
-    baselines.py                   LR theo câu, LR văn bản cho câu mới, trung bình câu
-  experiments/compare_twin_vs_lr.py  điểm vào chính: twin vs LR trên một bộ dữ liệu
-  kaggle/                          run_full.py (ba bộ dữ liệu, resume), twin_lrmf_kaggle.ipynb, make_notebook.py
-  reports/                         lrmf_twin_vai_tro.md (kiến trúc, cách đo, lịch sử), twin_architecture.html
-  tests/unit/test_lrmf_twin.py
-  data/  raw/ processed/ cache/    (không commit)
-  result/                          kết quả các lượt (v0.2_20261120, v0.3_20261121, ...)
+  src/twinconv/   contract, adapter (2 bộ xử lý), itembank, llm, engine, readout, twins/persona.py, twins/agent.py
+  experiments/run_conversation.py   --twin persona|agent|both  --llm mock|hf:|openai:|ollama:  --policy
+  reports/        make_architecture.py, gnwt_architecture.html, img/gnwt_architecture.svg
+  tests/test_twinconv.py
 ```
 
-Lệnh chạy, cờ dòng lệnh, chạy trên Kaggle và cách đọc kết quả: [stage2/README.md](stage2/README.md). Lịch sử thay
-đổi và chỗ lệch đề cương: [stage2/CHANGELOG.md](stage2/CHANGELOG.md),
-[stage2/reports/lrmf_twin_vai_tro.md](stage2/reports/lrmf_twin_vai_tro.md).
+Lệnh chạy và chi tiết: [stage2/README.md](stage2/README.md).
 
-## Stage 2: Trao đổi giữa các twin (chưa hiện thực)
+## Stage 3: Matching
 
-Hai twin trò chuyện theo lượt; thiện cảm của mỗi twin bắt đầu từ a⁰ của Stage 1 và được cập nhật sau mỗi lượt.
-Mỗi phiên gồm năm hoạt động:
-
-| Hoạt động | Twin làm gì | Thông tin mới sinh ra |
-|---|---|---|
-| Tiết lộ thông tin | Chia sẻ dần theo chính sách phụ thuộc tính cách (Social Penetration Theory) | Tốc độ và độ sâu tiết lộ |
-| Hỏi đáp | Hỏi để lấp chỗ thiếu; trả lời bám theo dự đoán của twin đã kiểm chứng | Câu trả lời dự đoán, có độ tin |
-| Thảo luận, trao đổi | Bàn chủ đề có thể đồng ý hoặc bất đồng | Mức đồng thuận, xung đột |
-| Suy luận về đối phương | Giả thuyết về tính cách, mục tiêu, độ hợp, kèm độ tin | Ước lượng đối chiếu được với hồ sơ thật |
-| Phản ứng | Ghi riêng suy nghĩ (thought) và câu nói ra (response) | Thẩm định lượt, dùng cập nhật thiện cảm |
-
-Edge case bắt buộc kiểm thử: một twin vừa vào đã đưa hết thông tin (Collins & Miller 1994). Đầu ra: thiện cảm cuối
-phiên, quỹ đạo theo lượt và phần thay đổi so với a⁰.
-
-## Matching
-
-Trạng thái: **chưa thực hiện.**
+Trạng thái: **mới là khung.** Nhận P(match) của mọi cặp từ bộ đọc ra của Stage 2; chưa chọn thuật toán ghép đôi.
 
 ## Dữ liệu, baseline và đánh giá
 
 | Khối | Dữ liệu | Baseline | Thước đo |
 |---|---|---|---|
 | Stage 1 | Speed Dating (Fisman et al. 2006), quyết định có hướng `dec`, chia theo trọn đợt | LR, RF, XGBoost, CatBoost, EBM, FM, DeepFM, RECON, TabPFN | AUC pooled / within-chooser, match AUC, log-loss, Brier, ECE, TOST |
-| Twin | Twin-2K-500, GSS 2000–2024, MovieLens-1M | LR theo câu, LR + MF, trung bình câu | AUC, log-loss, Brier theo chế độ R1–R6; LR test, Shapley % đóng góp, bootstrap theo người; độ trung thành |
-| Stage 2 | Hội thoại có nhãn theo lượt (ví dụ CANDOR), thí điểm sinh viên | a⁰ của Stage 1 | Phần thêm so với a⁰; độ chính xác suy luận về đối phương |
+| Stage 2 | Speed Dating (cùng đợt, cùng a⁰ cross-fit của Stage 1) | A0 a⁰, A1 hồ sơ cặp, A2a / A2b twin không hội thoại, A4 giả dược | AUC, within-chooser AUC, match AUC, log-loss, Brier, bootstrap theo người chọn; sai số niềm tin về đối phương trước / sau buổi hẹn |
 
 ## Cài đặt và kiểm thử
 
@@ -200,7 +141,7 @@ cd stage2
 ```
 
 ```bash
-pip install -e ".[dev,hf]"
+pip install -e ".[dev]"            # thêm ".[hf]" cho --llm hf:..., ".[st]" cho --embed st:...
 ```
 
 Kiểm thử, chạy trong từng thư mục:
@@ -219,9 +160,7 @@ Mã nguồn, chú thích và thông báo lỗi viết bằng tiếng Anh; tài l
 - Joel, Eastwick & Finkel 2017, Psychological Science.
 - Tett & Burnett 2003, JAP; Judge & Zapata 2015, AMJ.
 - O\*NET Work Styles (bản 2025).
-- Park et al. 2024, *Generative agent simulations of 1,000 people*.
-- Toubia et al. 2025, Twin-2K-500.
-- Kim et al. 2024, A-LLMRec (KDD).
-- Chernozhukov et al. 2018, Double/debiased ML.
+- Argyle et al. 2023, *Out of One, Many*, Political Analysis.
+- Park et al. 2023, *Generative Agents*, UIST.
 - Altman & Taylor 1973, Social Penetration Theory; Collins & Miller 1994, Psychological Bulletin.
 - Fisman et al. 2006, QJE (Speed Dating).
