@@ -1,0 +1,9 @@
+{
+  "mode": "dry_run_no_api_calls",
+  "input_people": 10,
+  "runs_per_person": 3,
+  "planned_api_calls": 30,
+  "preview_file": "artifacts\\03_bigfive_pilot\\bigfive_requests_preview.jsonl",
+  "prompt_version": "bigfive-proxy-v1.0",
+  "note": "No Big Five values were generated in dry-run mode."
+}
