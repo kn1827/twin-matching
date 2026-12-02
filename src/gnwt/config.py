@@ -270,6 +270,27 @@ class AnalysisCfg(_M):
     fr_b: int = Field(ge=1)
 
 
+class MatchingCfg(_M):
+    """Stage 3 one-to-one matching (stage3/src/twinmatch)."""
+    tau: float = Field(ge=0, le=1)
+    theta: float = Field(ge=0, le=1)
+
+
+class PersonalityCfg(_M):
+    """Stage 2 Big Five weights (stage2/src/twinconv/personality.py)."""
+    beta_plus: dict[str, float]
+    beta_minus: dict[str, float]
+    beta_delta: float
+    style_gamma: float = Field(ge=0)
+
+    @field_validator("beta_plus", "beta_minus")
+    @classmethod
+    def _five(cls, v: dict[str, float]) -> dict[str, float]:
+        if set(v) != set(TRAITS):
+            raise ValueError(f"need exactly the traits {TRAITS}")
+        return v
+
+
 # ------------------------------------------------------------------------------------------ Params
 
 
@@ -280,6 +301,8 @@ class Params(_M):
     core: CoreCfg
     session: SessionCfg
     affinity: AffinityCfg
+    personality: PersonalityCfg
+    matching: MatchingCfg
     stage1: Stage1Cfg
     stage3: Stage3Cfg
     stage4: Stage4Cfg

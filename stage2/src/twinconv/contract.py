@@ -1,8 +1,4 @@
-"""The contract every twin design meets, and the structured objects the conversation engine exchanges.
-
-A twin is anything that answers `Item`s for one person (capability L0). It may also appraise a partner
-(L1) and choose / phrase its own turns (L2); when it does not, the engine fills in with the same shared
-components for every design, so two designs are compared with everything else held fixed.
+"""The structured objects the conversation engine exchanges, and the interface of a twin (twin.py).
 
 Scoring reads `AnswerDist.probs` only. Free text (`Act.text`, `AnswerDist.rationale`) is for display and for
 twins that keep text memories; it never enters a score.
@@ -11,7 +7,7 @@ twins that keep text memories; it never enters a score.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 import numpy as np
 
@@ -22,7 +18,6 @@ VISIBILITY = ("public", "disclosable", "private", "appraisal")
 # private      deep items (stated mate preferences): disclosable only once the depth tier allows it
 # appraisal    the twin's judgement of the partner (like, attr, ..., dec); no person value exists for it in the
 #              item bank: the real post-date ratings / decisions are labels and never reach a twin
-CAPABILITIES = ("L0", "L1", "L2")
 
 
 @dataclass(frozen=True)
@@ -90,41 +85,20 @@ class Ctx:
     transcript: list[Act] = field(default_factory=list)
 
 
-@runtime_checkable
 class Twin(Protocol):
     twin_id: str                      # person id the twin stands for
-    design: str                       # registry name, e.g. "persona" or "agent"
-    capabilities: frozenset[str]
 
     def reset(self, ctx: Ctx) -> None:
         """Back to the state before this date (called once per date)."""
 
     def answer(self, item: Item, ctx: Ctx) -> AnswerDist:
-        """L0: distribution of the person's answer to `item` (required)."""
+        """Distribution of the person's answer to `item`; the real answer when the person gave one."""
 
     def appraise(self, items: list[Item], ctx: Ctx) -> dict[str, AnswerDist]:
-        """L1: the person's judgement of the partner on the appraisal items (only if "L1" in capabilities)."""
+        """The person's judgement of the partner on the appraisal items."""
 
     def speak(self, ctx: Ctx, candidates: list[Act]) -> Act:
-        """L2: pick one of the candidate acts and phrase it (only if "L2" in capabilities)."""
+        """Pick one of the candidate acts (only under `--policy twin`)."""
 
     def observe(self, act: Act) -> None:
-        """Receive an act of the date (own or partner's); stateless twins ignore it."""
-
-
-def check_twin(twin) -> list[str]:
-    """Contract conformance problems of `twin` (empty list = conforms)."""
-    problems = []
-    for attr in ("twin_id", "design", "capabilities"):
-        if not hasattr(twin, attr):
-            problems.append(f"missing attribute {attr}")
-    caps = set(getattr(twin, "capabilities", ()))
-    if "L0" not in caps:
-        problems.append("capability L0 is required")
-    if caps - set(CAPABILITIES):
-        problems.append(f"unknown capabilities {sorted(caps - set(CAPABILITIES))}")
-    need = {"L0": ("answer", "reset", "observe"), "L1": ("appraise",), "L2": ("speak",)}
-    for cap, methods in need.items():
-        if cap in caps:
-            problems += [f"{cap} declared but {m}() missing" for m in methods if not callable(getattr(twin, m, None))]
-    return problems
+        """Receive an act of the date (own or partner's)."""

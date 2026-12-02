@@ -1,16 +1,18 @@
-"""Processors around any twin, contract conformance, information rules, one full date (mock LLM, no network)."""
+"""Twin, information rules, Big Five personality, one full date (mock LLM, no network)."""
 
 from __future__ import annotations
+
+import json
 
 import numpy as np
 import pytest
 
-from twinconv.adapter import AdaptedTwin, InputProcessor, OutputProcessor, TwinSpec
-from twinconv.contract import Act, AnswerDist, Ctx, check_twin
+from twinconv.contract import AnswerDist, Ctx
 from twinconv.engine import Belief, DateSession, EngineConfig, PartnerPrior, Side, public_items, static_appraisal
 from twinconv.itembank import APPRAISAL_ITEMS, BANK, ITEMS, SETTING, PersonRecord
 from twinconv.llm import LLM
-from twinconv.twins import REGISTRY, make_twin
+from twinconv.personality import NONE, Personality, kappa, load_bigfive_proxy, style_weight
+from twinconv.twin import PersonaTwin, gate
 
 
 def person(pid: str, row: int, seed: int) -> PersonRecord:
@@ -18,22 +20,6 @@ def person(pid: str, row: int, seed: int) -> PersonRecord:
     ans = {it.item_id: int(rng.integers(len(it.options))) for it in ITEMS if it.visibility != "appraisal"}
     ans.pop("int_yoga")                                           # one unobserved item -> twin must predict it
     return PersonRecord(pid, row, 1, seed % 2, ans)
-
-
-class ScoreTwin:
-    """A foreign twin with its own format: reads a JSON-like record, answers {"score": x} on a 1-5 scale,
-    picks turns by option text. Never imports the framework's types."""
-    SPEC = TwinSpec("score", frozenset({"L0", "L2"}), input_format="record", output_format="json", scale=(1, 5))
-
-    def __init__(self, profile: dict, llm=None, **_):
-        self.profile, self.seen = profile, []
-
-    def answer(self, record: dict, options: list[str]):
-        self.seen.append(record)
-        return {"score": 4} if "app_dec" != record["item_id"] else "yes"
-
-    def speak(self, record: dict, options: list[str]):
-        return {"choice": options[-1], "text": "hi"}
 
 
 @pytest.fixture
@@ -46,45 +32,20 @@ def people():
     return [person(str(k), k, k) for k in range(12)]
 
 
-def build(design, p, llm):
-    if design == "score":
-        return AdaptedTwin(ScoreTwin(InputProcessor(ScoreTwin.SPEC).profile(p)), ScoreTwin.SPEC, p)
-    return make_twin(design, p, llm)
+EXTRAVERT = Personality((0.7, 0.8, 0.9, 0.6, -0.5), "test")      # O C E A N
 
 
-DESIGNS = sorted(REGISTRY) + ["score"]
-
-
-@pytest.mark.parametrize("design", DESIGNS)
-def test_contract(design, llm, people):
-    t = build(design, people[0], llm)
-    assert check_twin(t) == []
+def test_twin_answers(llm, people):
+    t = PersonaTwin(people[0], llm)
     ctx = Ctx(SETTING, "0", "1", 0, {"age": 1}, [])
-    t.reset(ctx)
     d = t.answer(BANK["int_yoga"], ctx)                           # unobserved -> twin's own answer
-    assert isinstance(d, AnswerDist) and np.isclose(d.probs.sum(), 1) and len(d.probs) == len(BANK["int_yoga"].options)
+    assert isinstance(d, AnswerDist) and np.isclose(d.probs.sum(), 1) and d.source == "predicted"
     obs = t.answer(BANK["int_hiking"], ctx)                       # observed -> the real answer wins
     assert obs.source == "observed" and obs.mode == people[0].answers["int_hiking"]
 
 
-def test_output_processor_formats():
-    spec = TwinSpec("x", frozenset({"L0"}), output_format="json", scale=(1, 5))
-    out, it, dec = OutputProcessor(spec), BANK["int_hiking"], BANK["app_dec"]
-    assert out.dist([1, 1, 2, 0, 0], it).probs[2] == 0.5                    # probability vector
-    assert out.dist("B", it).mode == 1 and out.dist(" c. ", it).mode == 2   # letters
-    assert out.dist({"score": 5}, it).mode == 4 and out.dist("1", it).mode == 0   # native 1-5 scale -> 5 bins
-    assert out.dist('{"p": [0, 1]}', dec).mode == 1 and out.dist("Yes", dec).mode == 1   # JSON text, option text
-    bad = out.dist("no idea", it)
-    assert np.allclose(bad.probs, 0.2) and out.flags["unparsed"] == 1      # unparsed -> uniform + flag
-    assert out.dist([1, 2], it).probs.std() == 0 and out.flags["bad_vector"] == 1
-
-
-def test_input_gate_never_passes_appraisal(people):
-    inp = InputProcessor(ScoreTwin.SPEC)
-    ctx = Ctx(SETTING, "0", "1", 0, {"age": 1, "app_dec": 1, "nonsense": 0}, [])
-    rec, opts = inp.question(BANK["app_like"], ctx)
-    assert rec["partner"] == {"age": BANK["age"].options[1]} and opts == list(BANK["app_like"].options)
-    assert set(inp.profile(people[0])["answers"]) == set(people[0].answers)
+def test_gate_never_passes_appraisal():
+    assert gate({"age": 1, "app_dec": 1, "nonsense": 0}) == {"age": 1}
 
 
 def test_appraisal_items_are_never_person_values(people):
@@ -93,29 +54,60 @@ def test_appraisal_items_are_never_person_values(people):
     assert all(it.depth == 0 for it in APPRAISAL_ITEMS)
 
 
-@pytest.mark.parametrize("design", DESIGNS)
+def test_personality_neutral_is_population():
+    b0 = NONE.vec
+    assert kappa(0.25, np.ones(5), 0.5, b0, 3, 4, (0.05, 0.9)) == 0.25
+    assert all(style_weight(b0, k, g, pg, 0.5) == 1.0 for k in ("ASK", "DISCLOSE") for g in ("self", "interests")
+               for pg in (None, "self"))
+    assert NONE.describe() == "" and not NONE.known
+
+
+def test_personality_directions():
+    b = EXTRAVERT.vec
+    assert style_weight(b, "DISCLOSE", "interests", None, 0.5) > style_weight(b, "ASK", "interests", None, 0.5)
+    assert style_weight(b, "ASK", "self", None, 0.5) > style_weight(b, "ASK", "interests", None, 0.5)   # high O
+    beta_p, beta_m = np.array([0, 0, .3, .3, 0]), np.array([0, 0, 0, -.3, .3])
+    clip = (0.05, 0.9)
+    assert kappa(0.25, beta_p, 0, b, 1, 4, clip) > 0.25           # E, A warm up faster
+    assert kappa(0.35, beta_m, 0, b, 1, 4, clip) < 0.35           # A forgives, low N
+    assert kappa(0.25, beta_p, 0.5, b, 4, 4, clip) < kappa(0.25, beta_p, 0.5, b, 1, 4, clip)   # high C settles
+    assert "outgoing" in EXTRAVERT.describe() and "calm" in EXTRAVERT.describe()
+
+
+def test_load_bigfive_proxy(tmp_path):
+    def rec(iid, run, e, conf=0.5):
+        return json.dumps({"iid": iid, "run": run, "status": "success",
+                           "result": {"E": {"score": e, "confidence": conf}, "O": {"score": None, "confidence": 0}}})
+    f = tmp_path / "bf.jsonl"
+    f.write_text("\n".join([rec(1, 1, 0.9), rec(1, 2, 0.7), rec(1, 3, None), rec(2, 1, 0.9), rec(2, 2, None)]))
+    out = load_bigfive_proxy(f)
+    assert set(out) == {"1"}                                       # iid 2 has only one valid run
+    assert np.isclose(out["1"].b[2], (2 * 0.8 - 1) * 0.5) and out["1"].b[0] == 0.0
+
+
+@pytest.mark.parametrize("pers", [NONE, EXTRAVERT])
 @pytest.mark.parametrize("policy", ["penetration", "random", "twin"])
-def test_one_date(design, policy, llm, people):
+def test_one_date(pers, policy, llm, people):
     prior = PartnerPrior(people[2:])
     cfg = EngineConfig(rounds=3, policy=policy)
-    A = Side(people[0], build(design, people[0], llm), 0.4, Belief(prior))
-    B = Side(people[1], build(design, people[1], llm), 0.6, Belief(prior))
+    A = Side(people[0], PersonaTwin(people[0], llm, pers), 0.4, Belief(prior))
+    B = Side(people[1], PersonaTwin(people[1], llm, pers), 0.6, Belief(prior))
     res = DateSession(cfg, prior, np.random.default_rng(0)).run(A, B)
     for pid, s in res["sides"].items():
         assert len(s["a_traj"]) == cfg.rounds + 1 and all(0 < a < 1 for a in s["a_traj"])
         assert s["a_traj"][0] in (0.4, 0.6)                      # anchored at a0
-        assert s["n_learned"] > 0
-        assert np.isfinite(s["belief_err_final"])
+        assert s["n_learned"] > 0 and np.isfinite(s["belief_err_final"])
+        assert len(s["kappa"]) == cfg.rounds and s["bigfive"] == list(pers.b)
+        if not pers.known:
+            assert set(s["kappa"]) <= {cfg.kappa_plus, cfg.kappa_minus}
     for act in res["transcript"]:                                # only what was observed is "observed"
         if act["source"] == "observed":
             spk = people[0] if act["speaker"] == "0" else people[1]
             assert spk.answers[act["item"]] == act["value"]
     assert set(public_items(people[1])) == {"age", "race", "field"}
-    if design == "score":
-        assert A.twin.out.flags == {} and all("partner" in r for r in A.twin.native.seen)
 
 
 def test_static_appraisal(llm, people):
-    t = make_twin("persona", people[0], llm)
+    t = PersonaTwin(people[0], llm)
     s = static_appraisal(t, people[0], people[1], public_items(people[1]))
     assert set(s) == {it.item_id for it in APPRAISAL_ITEMS} and 0 <= s["app_dec"] <= 1

@@ -6,15 +6,18 @@ reveals an item in the conversation. Appraisal items are the twin's own judgemen
 decisions never enter.
 
 One date = T rounds; in each round both sides speak once (opener seeded). A turn is an act chosen by the
-policy (or by the twin itself under `--policy twin` when it has L2):
+policy (or by the twin itself under `--policy twin`):
   ASK(k)       speaker asks; partner ANSWERs with its value of k; speaker learns it
   DISCLOSE(k)  speaker tells its own value of k; partner learns it
   DISCUSS(k)   both tell their value of k
 A revealed value is the person's real pre-date answer when one exists (source "observed"), else a draw
 from the twin's answer distribution (source "predicted"). After each round both sides appraise the partner
 and update affinity, anchored at Stage 1's a0:
-  l_t = l_{t-1} + kappa * (logit P_t(dec) - l_{t-1}),  kappa = kappa_plus if rising else kappa_minus
-with kappa_plus / kappa_minus from config/params.yaml (negativity bias: falls count more than rises).
+  l_t = l_{t-1} + kappa_t * (logit P_t(dec) - l_{t-1}),
+  kappa_t = kappa^{+-} * exp(beta^{+-} . b - beta_delta * b_C * t / T)   (+ when rising, - when falling)
+with kappa_plus < kappa_minus (negativity bias) and the Big Five weights from config/params.yaml. b is the
+side's centred Big Five (personality.py); b = 0 (unknown) gives the population kappa. The same b tilts the
+penetration policy (style_weight): who tells vs asks, abstract vs concrete topics, following the partner.
 """
 
 from __future__ import annotations
@@ -27,10 +30,12 @@ import numpy as np
 from twinconv.contract import Act, AnswerDist, Ctx
 from twinconv.itembank import (APPRAISAL_ITEMS, APPRAISAL_QUICK, BANK, PROFILE_ITEMS, SETTING, PersonRecord,
                                population_stats)
+from twinconv.personality import NONE, kappa, style_weight
 from twinconv.text import act_phrase
 
 ROOT = Path(__file__).resolve().parents[3]
 EPS = 1e-4
+SHORTLIST = 8                                 # acts offered to the twin under --policy twin
 
 
 def logit(p):
@@ -49,6 +54,11 @@ class EngineConfig:
     kappa_plus: float = 0.25
     kappa_minus: float = 0.35
     eps_a: float = 0.01
+    kappa_clip: tuple[float, float] = (0.05, 0.9)
+    beta_plus: tuple[float, ...] = (0.0, 0.0, 0.3, 0.3, 0.0)     # O C E A N
+    beta_minus: tuple[float, ...] = (0.0, 0.0, 0.0, -0.3, 0.3)
+    beta_delta: float = 0.5
+    style_gamma: float = 0.5
     appraise_every_round: bool = True    # quick appraisal (like, dec) after each round; full set at the end
     seed: int = 0
 
@@ -61,6 +71,11 @@ class EngineConfig:
             cfg.rounds = int(p["session"]["rounds_T"])
             a = p["affinity"]
             cfg.kappa_plus, cfg.kappa_minus, cfg.eps_a = float(a["kappa_plus"]), float(a["kappa_minus"]), float(a["eps_a"])
+            cfg.kappa_clip = tuple(float(x) for x in a["kappa_clip"])
+            b = p["personality"]
+            cfg.beta_plus = tuple(float(b["beta_plus"][t]) for t in "OCEAN")
+            cfg.beta_minus = tuple(float(b["beta_minus"][t]) for t in "OCEAN")
+            cfg.beta_delta, cfg.style_gamma = float(b["beta_delta"]), float(b["style_gamma"])
         except Exception:  # noqa: BLE001  (no yaml / no file: documented defaults above)
             pass
         for k, v in over.items():
@@ -140,6 +155,11 @@ class Side:
     like: list[float] = field(default_factory=list)
     depth_cap: int = 1
     final: dict | None = None
+    kappas: list[float] = field(default_factory=list)
+
+    @property
+    def b(self) -> np.ndarray:
+        return getattr(self.twin, "personality", NONE).vec
 
 
 def public_items(person: PersonRecord) -> dict[str, int]:
@@ -153,9 +173,7 @@ def all_disclosable(person: PersonRecord) -> dict[str, int]:
 
 
 def appraise(twin, ctx: Ctx, items) -> dict[str, AnswerDist]:
-    if "L1" in twin.capabilities:
-        return twin.appraise(list(items), ctx)
-    return {it.item_id: twin.answer(it, ctx) for it in items}     # L0 fallback: same items, through answer()
+    return twin.appraise(list(items), ctx)
 
 
 def summarize(app: dict[str, AnswerDist]) -> dict[str, float]:
@@ -212,11 +230,16 @@ class DateSession:
         if not cands:
             return None
         pol = self.cfg.policy
-        if pol == "twin" and "L2" in sp.twin.capabilities:
-            return sp.twin.speak(make_ctx(sp, ls, turn, transcript), cands)
         if pol == "random":
             return cands[int(self.rng.integers(len(cands)))]
-        sc = np.array([self.score(a, sp, ls) for a in cands]) + 1e-6 * self.rng.random(len(cands))
+        last = next((a.item_id for a in reversed(transcript) if a.speaker == ls.person.pid and a.item_id), None)
+        pg = BANK[last].group if last else None
+        b = sp.b
+        sc = np.array([self.score(a, sp, ls) * style_weight(b, a.kind, BANK[a.item_id].group, pg, self.cfg.style_gamma)
+                       for a in cands]) + 1e-6 * self.rng.random(len(cands))
+        if pol == "twin":                       # the twin picks among the SHORTLIST most informative acts
+            top = sorted(np.argsort(-sc, kind="stable")[:SHORTLIST])
+            return sp.twin.speak(make_ctx(sp, ls, turn, transcript), [cands[k] for k in top])
         return cands[int(np.argmax(sc))]
 
     # -- revealing values ----------------------------------------------------------------------------
@@ -234,7 +257,7 @@ class DateSession:
             me.belief = Belief(self.prior, public_items(other.person))
             me.ell = float(logit(me.a0))
             me.traj = [me.a0]
-            me.p_dec, me.like, me.final, me.depth_cap = [], [], None, 1
+            me.p_dec, me.like, me.final, me.depth_cap, me.kappas = [], [], None, 1, []
             me.twin.reset(make_ctx(me, other, 0, transcript))
         # turn-0 appraisal = the twin seeing only the public items (arm A2a)
         a2a = {}
@@ -263,7 +286,7 @@ class DateSession:
                     me.like.append(app["app_like"])
                     if rnd == cfg.rounds:
                         me.final = app
-                    self._update(me)
+                    self._update(me, rnd)
                     if me.traj[-1] >= me.traj[0]:              # things going well: go one tier deeper
                         me.depth_cap = min(3, me.depth_cap + 1)
             if ended:
@@ -273,19 +296,28 @@ class DateSession:
                 me.final = summarize(appraise(me.twin, make_ctx(me, other, cfg.rounds, transcript), APPRAISAL_ITEMS))
         out = {"transcript": [a.as_dict() for a in transcript], "sides": {}}
         for me, other in ((A, B), (B, A)):
+            mine = [a for a in transcript if a.speaker == me.person.pid and a.kind in ("ASK", "DISCLOSE", "DISCUSS")]
             out["sides"][me.person.pid] = {
+                "bigfive": me.b.tolist(), "kappa": me.kappas,
+                "n_ask": sum(a.kind == "ASK" for a in mine), "n_tell": sum(a.kind != "ASK" for a in mine),
+                "abstract_share": float(np.mean([BANK[a.item_id].group in ("self", "preferences") for a in mine]))
+                if mine else float("nan"),
                 "partner": other.person.pid, "a0": me.a0, "a_traj": me.traj, "p_dec": me.p_dec, "like": me.like,
                 "final": me.final, "a2a": a2a[me.person.pid], "depth_reached": me.depth_cap,
                 "n_learned": len(me.belief.known) - len(public_items(other.person)),
                 "belief_err_prior": prior_err[me.person.pid],
                 "belief_err_final": me.belief.abs_error(other.person.answers),
-                "reflections": getattr(me.twin, "n_reflections", None),
             }
         return out
 
-    def _update(self, me: Side) -> None:
+    def _update(self, me: Side, t: int) -> None:
+        cfg = self.cfg
         target = float(logit(me.p_dec[-1]))
-        k = self.cfg.kappa_plus if target >= me.ell else self.cfg.kappa_minus
+        rising = target >= me.ell
+        k = kappa(cfg.kappa_plus if rising else cfg.kappa_minus,
+                  np.asarray(cfg.beta_plus if rising else cfg.beta_minus), cfg.beta_delta, me.b, t, cfg.rounds,
+                  cfg.kappa_clip)
+        me.kappas.append(k)
         me.ell = me.ell + k * (target - me.ell)
         a = float(np.clip(sigmoid(me.ell), self.cfg.eps_a, 1 - self.cfg.eps_a))
         me.ell = float(logit(a))

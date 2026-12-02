@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "twinconv"
-version = "0.7.2"
-description = "Stage 2: simulated speed dates between twins of any design (twin-agnostic conversation framework)"
+version = "0.8.0"
+description = "Stage 2: simulated speed dates between persona twins, with optional Big Five shaping talk and affinity"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -13,11 +13,11 @@ dependencies = [
   "pandas>=2.1",
   "scikit-learn>=1.4",
   "pyyaml>=6",
+  "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
 hf = ["torch>=2.3", "transformers>=4.44", "accelerate>=0.33"]   # --llm hf:<model>
-st = ["sentence-transformers>=3"]                                  # --embed st:<model> for the agent twin
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]

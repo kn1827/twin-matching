@@ -1,3 +1,5 @@
 .venv
 .cache
 **/data/
+# the Speed Dating loader is code, not data
+!stage1/src/stage1/data/

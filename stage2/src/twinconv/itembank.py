@@ -195,6 +195,7 @@ def load_speed_dating(a0_path: Path | None = None) -> SpeedDating:
     else:
         pairs["a0"] = np.nan
         src = "missing"
+    pairs["a0_imputed"] = pairs["a0"].isna()
     if pairs["a0"].isna().any():
         pairs["a0"] = pairs["a0"].fillna(pairs["y"].mean() if src == "missing" else pairs["a0"].mean())
         if src == "missing":
