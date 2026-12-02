@@ -6,7 +6,7 @@ never read here: on the twin side they exist only as `appraisal` items the twin 
 real values stay in `pairs` as labels for the evaluation.
 
 Person rows and pair rows come from Stage 1's loader, so person indices are the same as in Stage 1's a0
-cross-fit cache.
+cross-fit cache. `load_speed_dating` also attaches the leakage-safe history input of every date (history.py).
 """
 
 from __future__ import annotations
@@ -180,13 +180,14 @@ def latest_a0_cache(dataset: str = "columbia") -> Path | None:
 
 def load_speed_dating(a0_path: Path | None = None) -> SpeedDating:
     ensure_stage1_path()
-    from stage1.data.speed_dating import load
-    data = load("columbia")
+    from stage1.data.speed_dating import ensure_file, load
+    from twinconv.history import attach
+    data = load(download=False)
     persons = []
     for k, per in enumerate(data.personas):
         persons.append(PersonRecord(pid=per.pid, row=k, wave=int(per.wave), gender=per.gender,
                                     answers=person_answers(data.rich.iloc[k])))
-    pairs = data.pairs.copy()
+    pairs = attach(data.pairs.copy(), data.index, ensure_file(download=False))
     a0_path = a0_path or latest_a0_cache()
     if a0_path is not None and Path(a0_path).exists():
         c = pd.read_csv(a0_path)[["chooser", "chosen", "a0"]]

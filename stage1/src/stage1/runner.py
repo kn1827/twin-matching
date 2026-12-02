@@ -10,31 +10,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from stage1.context.catalog import Catalog
-from stage1.context.demand import ReaderArtifacts
-from stage1.context.lexicon import Lexicon
 from stage1.data import load
 from stage1.metrics import EvalSet, dyads
 from stage1.offline.estimate import Problem, SRRMSettings, crossfit
 
 STAGE1_DIR = Path(__file__).resolve().parents[2]
 CONFIG = STAGE1_DIR / "config" / "stage1.yaml"
-LEXICON = STAGE1_DIR / "data" / "lexicon" / "demand_lexicon_v1.yaml"
-CATALOG = STAGE1_DIR / "data" / "catalog" / "basic_contexts_v1.yaml"
 RESULT = STAGE1_DIR / "result"
 ARTIFACTS = STAGE1_DIR / "artifacts" / "stage1"
-
-
-def load_reader(path: Path | None = None) -> ReaderArtifacts:
-    """Estimated reader artifacts if given, else the illustrative ones (flagged in every output).
-
-    On Speed Dating no participant writes a context sentence, every chooser gets the market prior, and
-    the reader numbers (theta, k) never touch a0; they only matter for multi-context data.
-    """
-    lex, cat = Lexicon.load(LEXICON), Catalog.load(CATALOG)
-    if path:
-        return ReaderArtifacts.load(Path(path), lex, cat)
-    return ReaderArtifacts.illustrative(lex, cat)
 
 
 def settings(quick: bool = False, inner_cv=None) -> SRRMSettings:
@@ -52,13 +35,14 @@ def settings_hash(S: SRRMSettings) -> str:
     return hashlib.sha256(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
-def crossfit_cached(dataset: str, S: SRRMSettings, art: ReaderArtifacts, refresh: bool = False,
+def crossfit_cached(S: SRRMSettings, refresh: bool = False,
                     verbose: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, Problem]:
-    """Stage 1 cross-fit predictions, cached under result/cache by (data, settings, reader, code) hash."""
-    data = load(dataset)
-    prob = Problem(data, art, S)
+    """Stage 1 cross-fit predictions, cached under result/cache by (data, settings, code) hash."""
+    dataset = "columbia"
+    data = load()
+    prob = Problem(data, S)
     code = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((STAGE1_DIR / "src").rglob("*.py")))).hexdigest()[:8]
-    key = f"{dataset}_{data.sha256[:8]}_{settings_hash(S)}_{art.hash[:8]}_{code}"
+    key = f"{dataset}_{data.sha256[:8]}_{settings_hash(S)}_{code}"
     cdir = RESULT / "cache"
     fp, fc = cdir / f"crossfit_{key}.csv", cdir / f"crossfit_{key}_waves.csv"
     if fp.exists() and fc.exists() and not refresh:

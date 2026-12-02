@@ -1,8 +1,7 @@
-"""Stage 1 (a0 / m0) against strong profile-matching baselines from recent literature, on Speed Dating
-(OpenML 40536 "SpeedDating") and the original Columbia CSV (Fisman & Iyengar, 21 waves, 2002-2004).
+"""Stage 1 (a0 / m0) against strong profile-matching baselines from recent literature, on the original
+Columbia Speed Dating CSV (Fisman & Iyengar, 21 waves, 2002-2004), the project's only dataset.
 
-ONE technique is compared: the full Stage 1 of the tech spec (SRRM probit core, keyword context
-reader, missing-indicator blocks, prior width and masking rate chosen by nested leave-one-wave-out CV,
+ONE technique is compared: the full Stage 1 (SRRM probit core, missing-indicator blocks, prior width and masking rate chosen by nested leave-one-wave-out CV,
 Gibbs fit, cross-fitted). There is no ablation branch here.
 
 Protocol (identical for every method)
@@ -42,8 +41,8 @@ are unusable. RECON's preference model is built from each chooser's STATED prefe
 instead of from messaging history. Unsupervised scores (cosine, RECON) are Platt-calibrated on the
 training waves (this changes log loss / Brier / ECE, not AUC).
 
-    python experiments/compare_baselines.py --dataset both
-    python experiments/compare_baselines.py --dataset columbia --fast --bootstrap 200
+    python experiments/compare_baselines.py
+    python experiments/compare_baselines.py --fast --bootstrap 200
 """
 
 from __future__ import annotations
@@ -68,7 +67,7 @@ from stage1.data.speed_dating import INTERESTS  # noqa: E402
 from stage1.features import COLUMNS  # noqa: E402
 from stage1.metrics import bootstrap  # noqa: E402
 from stage1.offline.estimate import Problem  # noqa: E402
-from stage1.runner import RESULT, crossfit_cached, eval_set, fmt_ci, load_reader, md_table, settings  # noqa: E402
+from stage1.runner import RESULT, crossfit_cached, eval_set, fmt_ci, md_table, settings  # noqa: E402
 
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -378,12 +377,10 @@ def report_table(res: pd.DataFrame) -> pd.DataFrame:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dataset", default="both", choices=["columbia", "openml", "both"])
     ap.add_argument("--baselines", default="lr_b1,lr_rich,cosine,recon,rf,xgboost,catboost,ebm,fm,deepfm")
     ap.add_argument("--tabpfn", action="store_true", help="add TabPFN v2 (needs `pip install tabpfn`)")
     ap.add_argument("--fast", action="store_true", help="smaller grids / ensembles and quick Stage 1 chains")
     ap.add_argument("--bootstrap", type=int, default=2000)
-    ap.add_argument("--reader", type=Path, default=None)
     ap.add_argument("--refresh", action="store_true", help="recompute the Stage 1 cross-fit")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -395,16 +392,14 @@ def main(argv=None):
         raise SystemExit(f"unknown baselines {unknown}; choose from {sorted(SOURCES)}")
 
     S = settings(quick=args.fast)
-    art = load_reader(args.reader)
     out = RESULT / f"{datetime.now():%Y%m%d-%H%M%S}_compare{'_fast' if args.fast else ''}"
     out.mkdir(parents=True, exist_ok=True)
     md = [f"# Stage 1 vs profile-matching baselines ({datetime.now():%Y-%m-%d %H:%M})", "",
           "Leave-one-wave-out on pre-date fields; paired cluster bootstrap over choosers "
-          f"(B = {args.bootstrap}); dAUC = baseline - Stage 1; TOST on dAUC with SESOI 0.03. "
-          f"Stage 1 reader status: {art.status} (no context sentence in Speed Dating).", ""]
-    for ds in (["openml", "columbia"] if args.dataset == "both" else [args.dataset]):
+          f"(B = {args.bootstrap}); dAUC = baseline - Stage 1; TOST on dAUC with SESOI 0.03.", ""]
+    for ds in ["columbia"]:
         t0 = time.time()
-        pred, _, prob = crossfit_cached(ds, S, art, refresh=args.refresh)
+        pred, _, prob = crossfit_cached(S, refresh=args.refresh)
         rows = pred["row"].to_numpy()
         print(f"{ds}: running {len(names)} baselines over {len(np.unique(prob.wave))} held-out waves", flush=True)
         probs = {"stage1": pred["a0"].to_numpy()}

@@ -83,6 +83,7 @@ class Ctx:
     turn: int
     partner_known: dict[str, int] = field(default_factory=dict)   # item_id -> option seen or heard
     transcript: list[Act] = field(default_factory=list)
+    history: str = ""                                           # own rating habit on earlier dates tonight
 
 
 class Twin(Protocol):

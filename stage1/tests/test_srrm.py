@@ -1,5 +1,5 @@
-"""SRRM core: a0 / m0 properties (U1, U2), ranking invariance (U3), fit (U4), single-context
-identification (U9), every missing-block mask (U10), and the no-LLM static scan (U11)."""
+"""SRRM core: a0 / m0 properties (U1, U2), ranking invariance (U3),
+every missing-block mask (U10), and the no-LLM static scan (U11)."""
 
 from __future__ import annotations
 
@@ -15,9 +15,8 @@ from scipy.stats import multivariate_normal
 
 from stage1.features import (ACTOR_ONLY, BLOCKS, BLOCK_COLUMNS, COL, COLUMNS, Persona, PersonTable, Standardizer,
                              design_from_raw, pair_raw)
-from stage1.fit import fit_score
 from stage1.offline.probit import probit_map
-from stage1.srrm import Identification, LockedSRRM, a0, bvn_cdf, eta_blocks, m0
+from stage1.srrm import LockedSRRM, a0, bvn_cdf, eta_blocks, m0
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "stage1"
 
@@ -66,14 +65,13 @@ def test_u2_monte_carlo():
     assert float(m0(0.220, 0.004, r, s)) == pytest.approx(0.256, abs=1e-3)
 
 
-def _people(n, rng, bf=True):
+def _people(n, rng):
     out = []
     for k in range(n):
         out.append(Persona(pid=str(k), wave=1, gender=k % 2, age=float(rng.integers(20, 35)),
                            field=str(rng.integers(0, 4)), goal=str(rng.integers(0, 3)),
                            interests=rng.integers(1, 11, 17).astype(float),
-                           self_ratings=rng.integers(3, 11, 4).astype(float),
-                           bf=rng.uniform(0, 1, 5) if bf else np.full(5, np.nan)))
+                           self_ratings=rng.integers(3, 11, 4).astype(float)))
     return out
 
 
@@ -88,15 +86,14 @@ def _toy(n=40, seed=0):
     return t, a, p, raw, std, rng
 
 
-def _model(beta, D=None, mode="orthogonal"):
-    std = Standardizer({})
-    return LockedSRRM(beta=beta, sigma_a2=0.5, sigma_b2=0.4, sigma_ab=-0.1, rho=0.2, standardizer=std,
-                      ident=Identification(mode, np.zeros(5) if D is None else D))
+def _model(beta):
+    return LockedSRRM(beta=beta, sigma_a2=0.5, sigma_b2=0.4, sigma_ab=-0.1, rho=0.2,
+                      standardizer=Standardizer({}))
 
 
 def test_u3_actor_terms_do_not_change_ranking():
     t, a, p, raw, std, rng = _toy()
-    X = design_from_raw(raw, np.array([0.1, 0.4, 0.2, 0.3, 0.1]), std).X
+    X = design_from_raw(raw, std).X
     beta = rng.normal(0, 0.3, len(COLUMNS))
     beta2 = beta.copy()
     for c in ACTOR_ONLY:
@@ -107,57 +104,13 @@ def test_u3_actor_terms_do_not_change_ranking():
         assert np.array_equal(np.argsort(e1[m], kind="stable"), np.argsort(e2[m], kind="stable"))
 
 
-def test_u4_fit_linear_masked_and_parts():
-    rng = np.random.default_rng(3)
-    D = rng.uniform(-1, 1, 5)
-    P1, P2 = rng.normal(size=5), rng.normal(size=5)
-    ok = np.ones(5, bool)
-    f1, parts = fit_score(P1, ok, D)
-    f2, _ = fit_score(P2, ok, D)
-    f12, _ = fit_score(2 * P1 - 3 * P2, ok, D)
-    assert abs(f12 - (2 * f1 - 3 * f2)) < 1e-12
-    assert abs(parts.sum() - f1) < 1e-12
-    assert fit_score(P1, np.zeros(5, bool), D)[0] == 0.0
-
-
-def test_u9_single_context_identification():
-    """delta is orthogonal to D~ and predictions equal the free partner-Big-Five model."""
-    t, a, p, raw, std, rng = _toy(60, seed=4)
-    D = np.array([0.2, 0.59, 0.17, 0.5, 0.33])
-    X = design_from_raw(raw, D, std).X
-    true = np.zeros(len(COLUMNS))
-    true[COL["intercept"]] = -0.3
-    for d in ("O", "C", "E", "A", "ES"):
-        true[COL[f"partner_bf_{d}"]] = rng.normal(0, 0.4)
-    y = (X @ true + rng.normal(size=len(X)) > 0).astype(int)
-    ident = Identification("orthogonal", D)
-    Xm = ident.to_model(X)
-    keep = Xm.std(0) > 1e-12
-    keep[ident.model_columns().index("intercept")] = True
-    b, _ = probit_map(Xm[:, keep], y, ident.prior_sd(0.5, 5.0)[keep])
-    bm = np.zeros(Xm.shape[1])
-    bm[keep] = b
-    raw_b = ident.to_raw_coef(bm)
-    delta = raw_b[[COL[f"partner_bf_{d}"] for d in ("O", "C", "E", "A", "ES")]]
-    assert abs(delta @ D) < 1e-10
-    # free model: partner Big Five columns with the same isotropic prior, no fit column
-    cols = [c for c in COLUMNS if c != "fit"]
-    Xf = X[:, [COL[c] for c in cols]]
-    kf = Xf.std(0) > 1e-12
-    kf[cols.index("intercept")] = True
-    sd = np.where(np.array(cols) == "intercept", 5.0, 0.5)[kf]
-    bf, _ = probit_map(Xf[:, kf], y, sd)
-    assert np.max(np.abs(Xm[:, keep] @ b - Xf[:, kf] @ bf)) < 1e-8
-
-
 def test_u10_every_mask_is_finite_and_equals_omega():
     t, a, p, raw, std, rng = _toy(20, seed=5)
     beta = rng.normal(0, 0.5, len(COLUMNS))
     model = _model(beta)
-    D = np.array([0.1, 0.5, 0.2, 0.4, 0.3])
     for bits in itertools.product([False, True], repeat=len(BLOCKS)):
         hide = {b: np.full(len(a), h) for b, h in zip(BLOCKS, bits)}
-        X = design_from_raw(raw, D, std, hide).X
+        X = design_from_raw(raw, std, hide).X
         eta = eta_blocks(X, model).eta
         assert np.all(np.isfinite(a0(eta, model.s)))
         for b, h in zip(BLOCKS, bits):
@@ -177,5 +130,3 @@ def test_u11_static_scan():
             continue
         assert not banned.search(text), f
         assert "data/sealed" not in text and "sealed" not in text.lower(), f
-    demand = (SRC / "context" / "demand.py").read_text(encoding="utf-8")
-    assert "fallback_embed" in demand and "if m.how == \"generic\" and art.fallback_embedding" in demand

@@ -59,12 +59,12 @@
     <h1>Twin tham gia speed dating: từ hồ sơ đến ghép đôi 1-1</h1>
 
     <div class="diagram-container">
-      <svg viewBox="0 0 1280 872" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="twinarch-title twinarch-desc">
+      <svg viewBox="0 0 1280 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="twinarch-title twinarch-desc">
         <title id="twinarch-title">Kiến trúc twin tham gia speed dating</title>
-        <desc id="twinarch-desc">Hồ sơ, Big Five và thiện cảm ban đầu của Stage 1 đi vào buổi hẹn mô phỏng giữa hai twin, nơi chính sách lượt chỉ được nói các tầng chủ đề mà cổng thiện cảm đã mở; phiếu cuối buổi qua bộ đọc ra thành dự báo cho hai thuật toán ghép đôi, và chỉ khâu chấm điểm được thấy nhãn thật.</desc>
+        <desc id="twinarch-desc">Hồ sơ, lịch sử các buổi trước trong đêm và thiện cảm ban đầu của Stage 1 đi vào buổi hẹn mô phỏng giữa hai twin; sau mỗi vòng, thiện cảm, niềm tin về đối phương, trọng số của chính người đó và lịch sử chấm được tính thành điểm sáu khía cạnh; dự báo đi vào hai thuật toán ghép đôi, AUC được tính theo vòng và theo khía cạnh, và chỉ khâu chấm điểm thấy nhãn thật.</desc>
         <defs>
           <marker id="twinarch-m-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="twinarch-m-bf" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6b4fd8"/></marker>
+          <marker id="twinarch-m-hist" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6b4fd8"/></marker>
           <marker id="twinarch-m-s1" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5b46c9"/></marker>
           <marker id="twinarch-m-s2" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a5540f"/></marker>
           <marker id="twinarch-m-acc" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
@@ -75,10 +75,10 @@
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 
         <!-- Zones -->
-        <rect x="16" y="64" width="236" height="736" rx="8" fill="#fbfaff" stroke="#6b4fd8" stroke-width="2"/>
-        <rect x="304" y="64" width="952" height="440" rx="8" fill="#fdf3e7" stroke="#e9b98a" stroke-width="1"/>
-        <rect x="304" y="544" width="648" height="256" rx="8" fill="#eef6ee" stroke="#a9d1ab" stroke-width="1"/>
-        <rect x="984" y="544" width="272" height="256" rx="8" fill="#f2f0fb" stroke="#c3bbe9" stroke-width="1"/>
+        <rect x="16" y="64" width="236" height="856" rx="8" fill="#fbfaff" stroke="#c3bbe9" stroke-width="1"/>
+        <rect x="304" y="64" width="952" height="552" rx="8" fill="#fdf3e7" stroke="#e9b98a" stroke-width="1"/>
+        <rect x="304" y="656" width="648" height="264" rx="8" fill="#eef6ee" stroke="#a9d1ab" stroke-width="1"/>
+        <rect x="984" y="656" width="272" height="264" rx="8" fill="#f2f0fb" stroke="#c3bbe9" stroke-width="1"/>
 
         <!-- Zone header pills -->
         <g font-family="Geist Mono, ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.08em" fill="#ffffff" text-anchor="middle">
@@ -86,32 +86,30 @@
           <text x="134" y="68">DỮ LIỆU · STAGE 1</text>
           <rect x="660" y="52" width="240" height="24" rx="12" fill="#a5540f"/>
           <text x="780" y="68">STAGE 2 · BUỔI HẸN MÔ PHỎNG</text>
-          <rect x="544" y="532" width="168" height="24" rx="12" fill="#1f6b3a"/>
-          <text x="628" y="548">STAGE 3 · GHÉP ĐÔI</text>
-          <rect x="1068" y="532" width="104" height="24" rx="12" fill="#4b3ea8"/>
-          <text x="1120" y="548">ĐÁNH GIÁ</text>
+          <rect x="544" y="644" width="168" height="24" rx="12" fill="#1f6b3a"/>
+          <text x="628" y="660">STAGE 3 · GHÉP ĐÔI</text>
+          <rect x="1000" y="644" width="104" height="24" rx="12" fill="#4b3ea8"/>
+          <text x="1052" y="660">ĐÁNH GIÁ</text>
         </g>
 
         <!-- Arrows (drawn before nodes) -->
         <g fill="none" stroke-width="1.3">
           <!-- from the profile -->
           <g stroke="#4f5d75" marker-end="url(#twinarch-m-muted)">
-            <path d="M228,132 H336"/>
-            <path d="M142,100 V96 Q142,88 150,88 H1100 Q1108,88 1108,96 V112"/>
-            <path d="M142,164 V256"/>
-            <path d="M56,132 H40 Q32,132 32,140 V632 Q32,640 40,640 H56"/>
+            <path d="M228,136 H336"/>
+            <path d="M142,112 V104 Q142,96 150,96 H1100 Q1108,96 1108,104 V112"/>
+            <path d="M56,152 H40 Q32,152 32,160 V264 Q32,272 40,272 H56"/>
+            <path d="M100,112 V92 Q100,84 108,84 H1232 Q1240,84 1240,92 V560 Q1240,568 1232,568 H860"/>
           </g>
-          <!-- Big Five b (optional) -->
-          <g stroke="#6b4fd8" stroke-dasharray="5,4" marker-end="url(#twinarch-m-bf)">
-            <path d="M228,272 H256 Q264,272 264,264 V164 Q264,156 272,156 H336"/>
-            <path d="M228,288 H428 a8,8 0 0,1 16,0 H640"/>
-            <path d="M228,304 H268 Q276,304 276,312 V424 Q276,432 284,432 H336"/>
+          <!-- from the history of the night -->
+          <g stroke="#6b4fd8" marker-end="url(#twinarch-m-hist)">
+            <path d="M228,616 H260 Q268,616 268,608 V312 a8,8 0 0,1 0,-16 V168 Q268,160 276,160 H336"/>
+            <path d="M228,640 H428 a8,8 0 0,1 16,0 H600 Q608,640 608,632 V576 Q608,568 616,568 H640"/>
           </g>
           <!-- Stage 1: a0 and r -->
           <g stroke="#5b46c9" marker-end="url(#twinarch-m-s1)">
-            <path d="M142,600 V548 Q142,540 150,540 H280 Q288,540 288,532 V460 Q288,452 296,452 H336"/>
-            <path d="M228,628 H336"/>
-            <path d="M228,652 H336"/>
+            <path d="M228,304 H276 Q284,304 284,312 V450 Q284,458 292,458 H336"/>
+            <path d="M56,304 H52 Q44,304 44,312 V752 Q44,760 52,760 H336"/>
           </g>
           <!-- inside the date -->
           <g stroke="#a5540f" marker-end="url(#twinarch-m-s2)">
@@ -123,37 +121,42 @@
             <path d="M750,256 V176"/>
             <path d="M436,176 V410"/>
             <path d="M536,442 H670"/>
-            <path d="M436,474 V600"/>
+            <path d="M436,474 V712"/>
+            <path d="M500,474 V532 Q500,540 508,540 H640"/>
+            <path d="M1200,176 V532 Q1200,540 1192,540 H860"/>
+            <path d="M760,584 V620 Q760,628 768,628 H1172 Q1180,628 1180,636 V696"/>
+            <path d="M500,712 V688 Q500,680 508,680 H988 Q996,680 996,688 V716 Q996,724 1004,724 H1016"/>
           </g>
           <!-- gate unlocks tiers -->
           <path d="M830,442 H964" stroke="#bf4520" stroke-width="1.6" marker-end="url(#twinarch-m-acc)"/>
           <!-- Stage 3 -->
           <g stroke="#1f6b3a" marker-end="url(#twinarch-m-s3)">
-            <path d="M536,628 H664"/>
-            <path d="M536,652 H600 Q608,652 608,660 V692 Q608,700 616,700 H664"/>
-            <path d="M880,628 H1048"/>
-            <path d="M880,700 H936 Q944,700 944,692 V668 Q944,660 952,660 H1048"/>
+            <path d="M536,740 H664"/>
+            <path d="M536,764 H600 Q608,764 608,772 V804 Q608,812 616,812 H664"/>
+            <path d="M880,740 H936 Q944,740 944,748 V856 Q944,864 952,864 H1016"/>
+            <path d="M880,812 H920 Q928,812 928,820 V880 Q928,888 936,888 H1016"/>
           </g>
           <!-- true labels reach scoring only -->
-          <path d="M1140,732 V692" stroke="#4b3ea8" marker-end="url(#twinarch-m-ev)"/>
+          <g stroke="#4b3ea8" marker-end="url(#twinarch-m-ev)">
+            <path d="M1120,776 V752"/>
+            <path d="M1120,824 V848"/>
+          </g>
         </g>
 
         <!-- Arrow labels (masked) -->
         <g font-family="Geist Mono, ui-monospace, monospace" font-size="10" font-weight="500" letter-spacing="0.04em" text-anchor="middle">
           <g fill="#4f5d75">
-            <rect x="262" y="114" width="40" height="12" fill="#f5f5f5"/><text x="282" y="123.5">HỒ SƠ</text>
-            <rect x="882" y="94" width="88" height="12" fill="#fdf3e7"/><text x="926" y="103.5">MỤC CÔNG KHAI</text>
-            <rect x="150" y="204" width="68" height="12" fill="#fbfaff"/><text x="184" y="213.5">LLM SUY RA</text>
+            <rect x="262" y="118" width="40" height="12" fill="#f5f5f5"/><text x="282" y="127.5">HỒ SƠ</text>
+            <rect x="882" y="102" width="88" height="12" fill="#fdf3e7"/><text x="926" y="111.5">MỤC CÔNG KHAI</text>
+            <rect x="412" y="66" width="60" height="12" fill="#fdf3e7"/><text x="442" y="75.5">TRỌNG SỐ</text>
           </g>
           <g fill="#6b4fd8">
-            <rect x="270" y="206" width="12" height="12" fill="#f5f5f5"/><text x="276" y="215.5">b</text>
-            <rect x="594" y="270" width="12" height="12" fill="#fdf3e7"/><text x="600" y="279.5">b</text>
-            <rect x="258" y="362" width="12" height="12" fill="#f5f5f5"/><text x="264" y="371.5">b</text>
+            <rect x="274" y="224" width="46" height="12" fill="#f5f5f5"/><text x="297" y="233.5">LỊCH SỬ</text>
+            <rect x="318" y="622" width="46" height="12" fill="#fdf3e7"/><text x="341" y="631.5">LỊCH SỬ</text>
           </g>
           <g fill="#5b46c9">
-            <rect x="266" y="490" width="16" height="12" fill="#f5f5f5"/><text x="274" y="499.5">a⁰</text>
-            <rect x="272" y="610" width="20" height="12" fill="#f5f5f5"/><text x="282" y="619.5">a⁰</text>
-            <rect x="276" y="658" width="12" height="12" fill="#f5f5f5"/><text x="282" y="667.5">r</text>
+            <rect x="290" y="374" width="16" height="12" fill="#f5f5f5"/><text x="298" y="383.5">a⁰</text>
+            <rect x="274" y="742" width="12" height="12" fill="#f5f5f5"/><text x="280" y="751.5">r</text>
           </g>
           <g fill="#a5540f">
             <rect x="546" y="114" width="84" height="12" fill="#fdf3e7"/><text x="588" y="123.5">TRẢ LỜI · KỂ</text>
@@ -164,37 +167,41 @@
             <rect x="682" y="210" width="62" height="12" fill="#fdf3e7"/><text x="713" y="219.5">HÀNH ĐỘNG</text>
             <rect x="444" y="344" width="94" height="12" fill="#fdf3e7"/><text x="491" y="353.5">PHIẾU MỖI VÒNG</text>
             <rect x="571" y="424" width="64" height="12" fill="#fdf3e7"/><text x="603" y="433.5">THIỆN CẢM</text>
-            <rect x="444" y="520" width="68" height="12" fill="#f5f5f5"/><text x="478" y="529.5">PHIẾU CUỐI</text>
+            <rect x="562" y="522" width="20" height="12" fill="#fdf3e7"/><text x="572" y="531.5">a_t</text>
+            <rect x="442" y="584" width="20" height="12" fill="#fdf3e7"/><text x="452" y="593.5">a_t</text>
+            <rect x="1000" y="522" width="56" height="12" fill="#fdf3e7"/><text x="1028" y="531.5">SỞ THÍCH</text>
+            <rect x="868" y="634" width="88" height="12" fill="#f5f5f5"/><text x="912" y="643.5">ĐIỂM KHÍA CẠNH</text>
+            <rect x="760" y="662" width="56" height="12" fill="#eef6ee"/><text x="788" y="671.5">MỖI VÒNG</text>
           </g>
           <g fill="#bf4520">
             <rect x="870" y="424" width="54" height="12" fill="#fdf3e7"/><text x="897" y="433.5">MỞ TẦNG</text>
           </g>
           <g fill="#1f6b3a">
-            <rect x="571" y="610" width="58" height="12" fill="#eef6ee"/><text x="600" y="619.5">P(MATCH)</text>
-            <rect x="546" y="658" width="44" height="12" fill="#eef6ee"/><text x="568" y="667.5">P(DEC)</text>
-            <rect x="987" y="610" width="58" height="12" fill="#f2f0fb"/><text x="1016" y="619.5">CẶP GHÉP</text>
-            <rect x="987" y="666" width="58" height="12" fill="#f2f0fb"/><text x="1016" y="675.5">CẶP GHÉP</text>
+            <rect x="571" y="722" width="58" height="12" fill="#eef6ee"/><text x="600" y="731.5">P(MATCH)</text>
+            <rect x="546" y="770" width="44" height="12" fill="#eef6ee"/><text x="568" y="779.5">P(DEC)</text>
+            <rect x="950" y="796" width="58" height="12" fill="#f5f5f5"/><text x="979" y="805.5">CẶP GHÉP</text>
+            <rect x="950" y="906" width="58" height="12" fill="#f5f5f5"/><text x="979" y="915.5">CẶP GHÉP</text>
           </g>
           <g fill="#4b3ea8">
-            <rect x="1148" y="706" width="66" height="12" fill="#f2f0fb"/><text x="1181" y="715.5">DEC · LIKE</text>
+            <rect x="1126" y="758" width="66" height="12" fill="#f2f0fb"/><text x="1159" y="767.5">DEC · ĐIỂM</text>
+            <rect x="1126" y="830" width="66" height="12" fill="#f2f0fb"/><text x="1159" y="839.5">DEC · LIKE</text>
           </g>
         </g>
 
         <!-- Nodes -->
         <g font-family="Geist, system-ui, sans-serif">
           <!-- data -->
-          <rect x="56" y="100" width="172" height="64" rx="6" fill="#e3eefb" stroke="#7da3d6" stroke-width="1"/>
-          <text x="72" y="126" font-size="13" font-weight="600" fill="#2d3142">Hồ sơ</text>
-          <text x="72" y="146" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">trước buổi hẹn</text>
+          <rect x="56" y="112" width="172" height="64" rx="6" fill="#e3eefb" stroke="#7da3d6" stroke-width="1"/>
+          <text x="72" y="138" font-size="13" font-weight="600" fill="#2d3142">Hồ sơ</text>
+          <text x="72" y="158" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">trước buổi hẹn</text>
 
-          <rect x="56" y="256" width="172" height="64" rx="6" fill="#ffffff"/>
-          <rect x="56" y="256" width="172" height="64" rx="6" fill="rgba(107,79,216,0.06)" stroke="#6b4fd8" stroke-width="1.2" stroke-dasharray="5,4"/>
-          <text x="72" y="282" font-size="13" font-weight="600" fill="#2d3142">Big Five</text>
-          <text x="72" y="302" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">O · C · E · A · N</text>
+          <rect x="56" y="256" width="172" height="64" rx="6" fill="#ffffff" stroke="#5b46c9" stroke-width="1.2"/>
+          <text x="72" y="282" font-size="13" font-weight="600" fill="#2d3142">Stage 1 · SRRM</text>
+          <text x="72" y="302" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">thiện cảm ban đầu</text>
 
-          <rect x="56" y="600" width="172" height="80" rx="6" fill="#ffffff" stroke="#5b46c9" stroke-width="1.2"/>
-          <text x="72" y="630" font-size="13" font-weight="600" fill="#2d3142">Stage 1 · SRRM</text>
-          <text x="72" y="650" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">thiện cảm ban đầu</text>
+          <rect x="56" y="600" width="172" height="64" rx="6" fill="#e3eefb" stroke="#7da3d6" stroke-width="1"/>
+          <text x="72" y="626" font-size="13" font-weight="600" fill="#2d3142">Các buổi trước</text>
+          <text x="72" y="646" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">đã chấm · ĐP tự chấm</text>
 
           <!-- Stage 2 -->
           <rect x="336" y="112" width="200" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
@@ -203,7 +210,7 @@
 
           <rect x="640" y="112" width="220" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.6"/>
           <text x="656" y="138" font-size="13" font-weight="600" fill="#2d3142">Kênh hội thoại</text>
-          <text x="656" y="158" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">dùng chung</text>
+          <text x="656" y="158" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">dùng chung · 6 vòng</text>
 
           <rect x="992" y="112" width="232" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
           <text x="1008" y="138" font-size="13" font-weight="600" fill="#2d3142">Niềm tin</text>
@@ -217,32 +224,38 @@
           <text x="352" y="436" font-size="13" font-weight="600" fill="#2d3142">Thiện cảm</text>
           <text x="352" y="456" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">theo từng vòng</text>
 
-          <!-- gate (focal) -->
+          <!-- gate -->
           <polygon points="750,406 830,442 750,478 670,442" fill="#ffffff"/>
           <polygon points="750,406 830,442 750,478 670,442" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
           <text x="750" y="446.5" font-size="13" font-weight="600" fill="#2d3142" text-anchor="middle">Cổng tầng</text>
 
           <!-- topic tiers -->
-          <rect x="964" y="384" width="232" height="92" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <rect x="964" y="384" width="220" height="92" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
           <text x="980" y="404" font-size="13" font-weight="600" fill="#2d3142">Tầng chủ đề</text>
-          <rect x="972" y="412" width="216" height="18" rx="2" fill="#fdf3e7"/>
-          <rect x="972" y="434" width="216" height="18" rx="2" fill="#f8e2c6"/>
-          <rect x="972" y="456" width="216" height="18" rx="2" fill="#f1cfa3"/>
+          <rect x="972" y="412" width="204" height="18" rx="2" fill="#fdf3e7"/>
+          <rect x="972" y="434" width="204" height="18" rx="2" fill="#f8e2c6"/>
+          <rect x="972" y="456" width="204" height="18" rx="2" fill="#f1cfa3"/>
           <g font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">
             <text x="984" y="424.5">tầng 1 · nông</text>
             <text x="984" y="446.5">tầng 2</text>
             <text x="984" y="468.5">tầng 3 · sâu</text>
           </g>
           <g stroke="#a5540f" stroke-width="1.4" fill="none">
-            <path d="M1169,420 V416 a3,3 0 0,1 6,0"/>
-            <path d="M1169,442 V438 a3,3 0 0,1 6,0 V442"/>
-            <path d="M1169,464 V460 a3,3 0 0,1 6,0 V464"/>
+            <path d="M1157,420 V416 a3,3 0 0,1 6,0"/>
+            <path d="M1157,442 V438 a3,3 0 0,1 6,0 V442"/>
+            <path d="M1157,464 V460 a3,3 0 0,1 6,0 V464"/>
           </g>
           <g fill="#a5540f">
-            <rect x="1167" y="420" width="10" height="7" rx="1"/>
-            <rect x="1167" y="442" width="10" height="7" rx="1"/>
-            <rect x="1167" y="464" width="10" height="7" rx="1"/>
+            <rect x="1155" y="420" width="10" height="7" rx="1"/>
+            <rect x="1155" y="442" width="10" height="7" rx="1"/>
+            <rect x="1155" y="464" width="10" height="7" rx="1"/>
           </g>
+
+          <!-- aspect scores (focal) -->
+          <rect x="640" y="520" width="220" height="64" rx="6" fill="#ffffff"/>
+          <rect x="640" y="520" width="220" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+          <text x="656" y="546" font-size="13" font-weight="600" fill="#2d3142">Chấm 6 khía cạnh</text>
+          <text x="656" y="566" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">thuật toán · mỗi vòng</text>
 
           <!-- per-person badges -->
           <g font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#ffffff" text-anchor="middle">
@@ -250,64 +263,65 @@
             <rect x="1192" y="120" width="24" height="14" rx="2" fill="#a5540f"/><text x="1204" y="130.5">×2</text>
             <rect x="828" y="264" width="24" height="14" rx="2" fill="#a5540f"/><text x="840" y="274.5">×2</text>
             <rect x="504" y="418" width="24" height="14" rx="2" fill="#a5540f"/><text x="516" y="428.5">×2</text>
-            <rect x="1128" y="392" width="24" height="14" rx="2" fill="#a5540f"/><text x="1140" y="402.5">×2</text>
+            <rect x="1116" y="392" width="24" height="14" rx="2" fill="#a5540f"/><text x="1128" y="402.5">×2</text>
+            <rect x="828" y="528" width="24" height="14" rx="2" fill="#a5540f"/><text x="840" y="538.5">×2</text>
           </g>
 
           <!-- Stage 3 -->
-          <rect x="336" y="600" width="200" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-          <text x="352" y="630" font-size="13" font-weight="600" fill="#2d3142">Bộ đọc ra</text>
-          <text x="352" y="650" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">hồi quy · cross-fit</text>
+          <rect x="336" y="712" width="200" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="352" y="742" font-size="13" font-weight="600" fill="#2d3142">Bộ đọc ra</text>
+          <text x="352" y="762" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">a_t hai chiều · r</text>
 
-          <rect x="664" y="600" width="216" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-          <text x="680" y="624" font-size="13" font-weight="600" fill="#2d3142">Hungarian</text>
-          <text x="680" y="642" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">trọng số cực đại</text>
+          <rect x="664" y="712" width="216" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="680" y="736" font-size="13" font-weight="600" fill="#2d3142">Hungarian</text>
+          <text x="680" y="754" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">trọng số cực đại</text>
 
-          <rect x="664" y="672" width="216" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-          <text x="680" y="696" font-size="13" font-weight="600" fill="#2d3142">Chấp nhận trì hoãn</text>
-          <text x="680" y="714" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">hai phía đề nghị</text>
+          <rect x="664" y="784" width="216" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="680" y="808" font-size="13" font-weight="600" fill="#2d3142">Chấp nhận trì hoãn</text>
+          <text x="680" y="826" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">hai phía đề nghị</text>
 
           <!-- evaluation -->
-          <rect x="1048" y="596" width="184" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-          <text x="1064" y="622" font-size="13" font-weight="600" fill="#2d3142">Chấm điểm</text>
-          <text x="1064" y="644" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">cặp chặn</text>
-          <text x="1064" y="660" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">match thật</text>
-          <text x="1064" y="676" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">phúc lợi</text>
+          <rect x="1016" y="696" width="208" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="1032" y="720" font-size="13" font-weight="600" fill="#2d3142">AUC</text>
+          <text x="1032" y="738" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">theo vòng · khía cạnh</text>
 
-          <rect x="1048" y="732" width="184" height="48" rx="6" fill="#e3eefb" stroke="#7da3d6" stroke-width="1"/>
-          <text x="1064" y="754" font-size="13" font-weight="600" fill="#2d3142">Nhãn thật</text>
-          <text x="1064" y="770" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">dec · like · match</text>
+          <rect x="1016" y="776" width="208" height="48" rx="6" fill="#e3eefb" stroke="#7da3d6" stroke-width="1"/>
+          <text x="1032" y="796" font-size="13" font-weight="600" fill="#2d3142">Nhãn thật</text>
+          <text x="1032" y="814" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">dec · like · 6 khía cạnh</text>
+
+          <rect x="1016" y="848" width="208" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="1032" y="872" font-size="13" font-weight="600" fill="#2d3142">Chấm ghép đôi</text>
+          <text x="1032" y="890" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">cặp chặn · match · phúc lợi</text>
         </g>
 
         <!-- Legend -->
         <g font-family="Geist Mono, ui-monospace, monospace" font-size="10" fill="#4f5d75">
-          <line x1="16" y1="812" x2="1256" y2="812" stroke="#2d3142" stroke-opacity="0.12"/>
-          <rect x="16" y="824" width="20" height="12" rx="2" fill="#e3eefb" stroke="#7da3d6"/>
-          <text x="44" y="834">đầu vào</text>
-          <rect x="112" y="824" width="20" height="12" rx="2" fill="rgba(107,79,216,0.06)" stroke="#6b4fd8" stroke-dasharray="3,2"/>
-          <text x="140" y="834">tuỳ chọn</text>
-          <rect x="216" y="823" width="24" height="14" rx="2" fill="#a5540f"/>
-          <text x="228" y="833.5" fill="#ffffff" font-size="9" font-weight="600" text-anchor="middle">×2</text>
-          <text x="248" y="834">mỗi người một bản</text>
-          <polygon points="388,822 400,830 388,838 376,830" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
-          <text x="408" y="834">cổng</text>
-          <path d="M455,828 V825 a3,3 0 0,1 6,0 V828" stroke="#a5540f" stroke-width="1.4" fill="none"/>
-          <rect x="453" y="828" width="10" height="7" rx="1" fill="#a5540f"/>
-          <text x="472" y="834">tầng đang khoá</text>
+          <line x1="16" y1="936" x2="1256" y2="936" stroke="#2d3142" stroke-opacity="0.12"/>
+          <rect x="16" y="948" width="20" height="12" rx="2" fill="#e3eefb" stroke="#7da3d6"/>
+          <text x="44" y="958">đầu vào</text>
+          <rect x="112" y="947" width="24" height="14" rx="2" fill="#a5540f"/>
+          <text x="124" y="957.5" fill="#ffffff" font-size="9" font-weight="600" text-anchor="middle">×2</text>
+          <text x="144" y="958">mỗi người một bản</text>
+          <polygon points="284,946 296,954 284,962 272,954" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+          <text x="304" y="958">cổng</text>
+          <path d="M351,952 V949 a3,3 0 0,1 6,0 V952" stroke="#a5540f" stroke-width="1.4" fill="none"/>
+          <rect x="349" y="952" width="10" height="7" rx="1" fill="#a5540f"/>
+          <text x="368" y="958">tầng đang khoá</text>
 
-          <line x1="16" y1="856" x2="40" y2="856" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#twinarch-m-muted)"/>
-          <text x="48" y="860">từ hồ sơ</text>
-          <line x1="128" y1="856" x2="152" y2="856" stroke="#6b4fd8" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#twinarch-m-bf)"/>
-          <text x="160" y="860">từ Big Five</text>
-          <line x1="256" y1="856" x2="280" y2="856" stroke="#5b46c9" stroke-width="1.3" marker-end="url(#twinarch-m-s1)"/>
-          <text x="288" y="860">từ Stage 1</text>
-          <line x1="376" y1="856" x2="400" y2="856" stroke="#a5540f" stroke-width="1.3" marker-end="url(#twinarch-m-s2)"/>
-          <text x="408" y="860">trong buổi hẹn</text>
-          <line x1="520" y1="856" x2="544" y2="856" stroke="#bf4520" stroke-width="1.6" marker-end="url(#twinarch-m-acc)"/>
-          <text x="552" y="860">mở khoá tầng</text>
-          <line x1="656" y1="856" x2="680" y2="856" stroke="#1f6b3a" stroke-width="1.3" marker-end="url(#twinarch-m-s3)"/>
-          <text x="688" y="860">Stage 3</text>
-          <line x1="760" y1="856" x2="784" y2="856" stroke="#4b3ea8" stroke-width="1.3" marker-end="url(#twinarch-m-ev)"/>
-          <text x="792" y="860">nhãn thật</text>
+          <line x1="16" y1="980" x2="40" y2="980" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#twinarch-m-muted)"/>
+          <text x="48" y="984">từ hồ sơ</text>
+          <line x1="128" y1="980" x2="152" y2="980" stroke="#6b4fd8" stroke-width="1.3" marker-end="url(#twinarch-m-hist)"/>
+          <text x="160" y="984">từ các buổi trước</text>
+          <line x1="296" y1="980" x2="320" y2="980" stroke="#5b46c9" stroke-width="1.3" marker-end="url(#twinarch-m-s1)"/>
+          <text x="328" y="984">từ Stage 1</text>
+          <line x1="416" y1="980" x2="440" y2="980" stroke="#a5540f" stroke-width="1.3" marker-end="url(#twinarch-m-s2)"/>
+          <text x="448" y="984">trong buổi hẹn</text>
+          <line x1="560" y1="980" x2="584" y2="980" stroke="#bf4520" stroke-width="1.6" marker-end="url(#twinarch-m-acc)"/>
+          <text x="592" y="984">mở khoá tầng</text>
+          <line x1="696" y1="980" x2="720" y2="980" stroke="#1f6b3a" stroke-width="1.3" marker-end="url(#twinarch-m-s3)"/>
+          <text x="728" y="984">Stage 3</text>
+          <line x1="800" y1="980" x2="824" y2="980" stroke="#4b3ea8" stroke-width="1.3" marker-end="url(#twinarch-m-ev)"/>
+          <text x="832" y="984">nhãn thật</text>
         </g>
       </svg>
     </div>

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gnwt"
 version = "2.0.0"
-description = "GNWT-TM Stage 1: keyword context reader + Hoff probit SRRM for directed first impressions"
+description = "Shared environment of the speed-dating twin project (stage1, stage2, stage3 are separate packages)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -16,19 +16,15 @@ dependencies = [
   "pandas>=2.2",
   "scikit-learn>=1.5",
   "threadpoolctl>=3",
-  "liac-arff>=2.5",
 ]
 
 [project.optional-dependencies]
 baselines = ["catboost>=1.2", "xgboost>=2", "lightgbm>=4", "interpret-core>=0.6", "torch>=2.3"]
-embed = ["sentence-transformers>=3"]          # optional fallback, off by default
 dev = ["pytest>=9", "hypothesis>=6", "mypy>=1.10", "types-PyYAML"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.setuptools.package-data]
-gnwt = ["db/schema.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

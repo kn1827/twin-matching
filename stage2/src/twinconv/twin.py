@@ -6,7 +6,6 @@ Information rules enforced here:
   * real value wins: an item the person answered is returned as that answer, the LLM is not asked;
   * gate: the twin sees only profile items of the partner that were public or heard (never appraisal
     items, ratings or decisions).
-Optional Big Five adds one line to the backstory; the engine uses the same scores for turn style and kappa.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ import numpy as np
 
 from twinconv.contract import Act, AnswerDist, Ctx, Item
 from twinconv.itembank import BANK, PersonRecord
-from twinconv.personality import NONE, Personality
 from twinconv.text import backstory, render_known
 
 SYSTEM = ("You are simulating one specific real person on a speed date. Answer exactly as this person would, "
@@ -34,10 +32,10 @@ def describe(a: Act) -> str:
 
 
 class PersonaTwin:
-    def __init__(self, person: PersonRecord, llm, personality: Personality = NONE):
-        self.person, self.llm, self.personality = person, llm, personality
+    def __init__(self, person: PersonRecord, llm):
+        self.person, self.llm = person, llm
         self.twin_id = person.pid
-        self.story = " ".join(s for s in (backstory(person), personality.describe()) if s)
+        self.story = backstory(person)
 
     def reset(self, ctx: Ctx) -> None:          # stateless between questions
         pass
@@ -50,6 +48,8 @@ class PersonaTwin:
             return AnswerDist.point(item, self.person.answers[item.item_id])
         x = f"Situation: {ctx.setting} (turn {ctx.turn})."
         if item.visibility == "appraisal":
+            if ctx.history:
+                x += f"\n{ctx.history}"
             x += f"\nWhat you know about your date so far:\n{render_known(gate(ctx.partner_known))}"
         p = self.llm.choice_probs(SYSTEM, f"Backstory: {self.story}\n\n{x}\n\nQuestion: {item.stem}", item.options)
         return AnswerDist(item.item_id, np.asarray(p, float), "predicted")

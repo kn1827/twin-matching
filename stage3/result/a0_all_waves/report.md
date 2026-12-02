@@ -1,6 +1,6 @@
-# Stage 3 matching (2026-12-02 01:22)
+# Stage 3 matching (2026-12-02 21:09)
 
-- predictions: Stage 1 `crossfit_columbia_fda9a924_0e285a46cb24_829c1012_6204169a.csv`
+- predictions: Stage 1 `crossfit_columbia_fda9a924_6dda762b4f60_fd5964fd.csv`
 - tau 0.1 (Hungarian on P(match)), theta 0.0 (deferred acceptance on P(dec)); P(match) = Phi2(Phi^-1 p_ij, Phi^-1 p_ji; r_wave), r from Stage 1
 - 21 waves; a pair is in the market when it met and every source predicts both directions
 

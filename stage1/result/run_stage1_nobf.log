@@ -1,0 +1,24 @@
+Stage 1 cross-fit on columbia: nested LOWO over 21 waves
+  wave  1 (1/21): c=0.05, q=0.15, s=1.487, r=-0.038, test log-loss=0.7230
+  wave  2 (2/21): c=0.05, q=0.15, s=1.471, r=-0.028, test log-loss=0.6418
+  wave  3 (3/21): c=0.05, q=0.3, s=1.511, r=-0.058, test log-loss=0.6659
+  wave  4 (4/21): c=0.05, q=0.0, s=1.510, r=-0.082, test log-loss=0.6660
+  wave  5 (5/21): c=0.05, q=0.3, s=1.514, r=-0.067, test log-loss=0.7225
+  wave  6 (6/21): c=0.05, q=0.0, s=1.511, r=-0.056, test log-loss=0.6774
+  wave  7 (7/21): c=0.05, q=0.0, s=1.528, r=-0.061, test log-loss=0.6653
+  wave  8 (8/21): c=0.05, q=0.0, s=1.510, r=-0.055, test log-loss=0.6959
+  wave  9 (9/21): c=0.05, q=0.0, s=1.518, r=-0.061, test log-loss=0.6642
+  wave 10 (10/21): c=0.05, q=0.15, s=1.506, r=-0.051, test log-loss=0.6793
+  wave 11 (11/21): c=0.05, q=0.0, s=1.519, r=-0.051, test log-loss=0.6675
+  wave 12 (12/21): c=0.05, q=0.15, s=1.534, r=-0.059, test log-loss=0.6592
+  wave 13 (13/21): c=0.05, q=0.15, s=1.523, r=-0.059, test log-loss=0.7081
+  wave 14 (14/21): c=0.05, q=0.5, s=1.521, r=-0.079, test log-loss=0.6893
+  wave 15 (15/21): c=0.05, q=0.0, s=1.504, r=-0.048, test log-loss=0.6944
+  wave 16 (16/21): c=0.05, q=0.0, s=1.498, r=-0.054, test log-loss=0.6643
+  wave 17 (17/21): c=0.05, q=0.15, s=1.507, r=-0.043, test log-loss=0.6580
+  wave 18 (18/21): c=0.05, q=0.15, s=1.501, r=-0.048, test log-loss=0.6946
+  wave 19 (19/21): c=0.05, q=0.15, s=1.514, r=-0.041, test log-loss=0.6669
+  wave 20 (20/21): c=0.05, q=0.15, s=1.502, r=-0.049, test log-loss=0.6544
+  wave 21 (21/21): c=0.05, q=0.15, s=1.512, r=-0.075, test log-loss=0.6805
+columbia: AUC 0.566, within 0.564, match AUC 0.558, log loss 0.6743 (604 s)
+report -> D:\My Work\Project\twin\stage1\result\20261202-205708_stage1\report.md

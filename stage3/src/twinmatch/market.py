@@ -1,4 +1,4 @@
-"""Inputs of Stage 3: true preferences (Columbia), Stage 1 a0 and r, Stage 2 arm scores, one market per wave.
+"""Inputs of Stage 3: true preferences (Columbia), Stage 1 a0 and r, Stage 2 arm scores (A0-A3), one market per wave.
 
 Person indices are Stage 1's (row k of its loader = k-th smallest iid), the same as in Stage 1's cross-fit cache and
 in Stage 2's directed_pairs.csv. Every matrix of a market is man x woman.
@@ -34,10 +34,10 @@ def load_truth() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Directed rows (wave, chooser, chosen, y = dec, match, like, man = chooser is a man) and Stage 1's person table."""
     _use(STAGE1_SRC)
     from stage1.data.speed_dating import ensure_file, load
-    data = load("columbia", download=False)
+    data = load(download=False)
     iid = np.array([int(p.pid) for p in data.personas])
     man = np.array([p.gender == 1 for p in data.personas])
-    raw = pd.read_csv(ensure_file("columbia", download=False), encoding="latin-1", low_memory=False,
+    raw = pd.read_csv(ensure_file(download=False), encoding="latin-1", low_memory=False,
                       usecols=["iid", "pid", "like"]).dropna(subset=["pid"])
     like = raw.drop_duplicates(["iid", "pid"]).set_index(["iid", "pid"])["like"]
     t = data.pairs.copy()
@@ -56,17 +56,13 @@ def wave_r(a0_path: Path) -> dict[int, float]:
     return dict(zip(w["wave"].astype(int), w["r"].astype(float)))
 
 
-def stage2_predictions(run_dir: Path, mode: str, rich: pd.DataFrame) -> pd.DataFrame:
-    """Cross-fitted P(dec) of every Stage 2 arm, recomputed from a run's directed_pairs.csv."""
+def stage2_predictions(run_dir: Path) -> pd.DataFrame:
+    """P(dec) of every Stage 2 arm (A1 cross-fitted), recomputed from a run's directed_pairs.csv."""
     _use(STAGE2_SRC)
     from twinconv.readout import arm_scores
     d = pd.read_csv(Path(run_dir) / "directed_pairs.csv")
-    d = d[d["mode"] == mode].reset_index(drop=True)
-    if d.empty:
-        raise ValueError(f"{run_dir} has no rows for personality mode {mode!r}")
-    if d["a2b_dec"].isna().all():                                     # run with --no-a2b
-        d["a2b_dec"], d["a2b_like"] = d["a2a_dec"], d["a2a_like"]
-    scores, _ = arm_scores(d, rich)
+    T = max(int(c[3:]) for c in d.columns if c.startswith("a_t"))
+    scores, _ = arm_scores(d, T)
     out = d[["chooser", "chosen"]].copy()
     for arm, p in scores.items():
         out[f"p_{arm}"] = p
@@ -95,7 +91,7 @@ def markets(truth: pd.DataFrame, preds: pd.DataFrame, r: dict[int, float]):
         shape = (len(men), len(women))
         m = {k: np.full(shape, np.nan) for k in ("like_mw", "like_wm", "dec_mw", "dec_wm", "match")}
         side = {s: (np.full(shape, np.nan), np.full(shape, np.nan)) for s in src}
-        P = g[src].to_numpy(float)                                    # "p_A3+A1" is no valid attribute name
+        P = g[src].to_numpy(float)                                    # column names are not valid attribute names
         for n, row in enumerate(g.itertuples(index=False)):
             a, b = (mi[row.chooser], wi[row.chosen]) if row.man else (mi[row.chosen], wi[row.chooser])
             k = "mw" if row.man else "wm"

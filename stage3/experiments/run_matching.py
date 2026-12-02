@@ -1,7 +1,7 @@
 """Stage 3: one-to-one matching per wave on predicted P(dec), P(match); scored on true preferences.
 
   python experiments/run_matching.py                                   # A0 (Stage 1) on every wave
-  python experiments/run_matching.py --stage2 ../stage2/result/dry_mock --mode own   # Stage 2 arms, same market
+  python experiments/run_matching.py --stage2 ../stage2/result/dry_mock    # Stage 2 arms, same market
 
 Methods: hungarian (max-weight on P(match), tau), da_men / da_women (deferred acceptance on P(dec), theta).
 References: oracle (the same method on true preferences) and random (mean of --random draws).
@@ -73,7 +73,6 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--a0", default=None, help="Stage 1 cross-fit CSV (default: newest in stage1/result/cache)")
     ap.add_argument("--stage2", default=None, help="a Stage 2 run directory; its arms are matched on its own market")
-    ap.add_argument("--mode", default="own", help="Stage 2 personality mode to read (none | own | shuffled)")
     ap.add_argument("--tau", type=float, default=cfg["tau"])
     ap.add_argument("--theta", type=float, default=cfg["theta"])
     ap.add_argument("--random", type=int, default=200, help="random matchings per wave")
@@ -86,10 +85,10 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     a0_path = Path(a.a0) if a.a0 else latest_a0()
-    truth, rich = load_truth()
+    truth, _ = load_truth()
     preds = a0_predictions(a0_path)
     if a.stage2:
-        s2 = stage2_predictions(Path(a.stage2), a.mode, rich).drop(columns=["p_A0"])
+        s2 = stage2_predictions(Path(a.stage2)).drop(columns=["p_A0"])
         preds = preds.merge(s2, on=["chooser", "chosen"], how="inner")      # one market for every source
     r = wave_r(a0_path)
     rng = np.random.default_rng(a.seed)
@@ -118,12 +117,12 @@ def main(argv=None) -> None:
 
     sources = [s for s in per_wave["source"].unique() if s not in ("oracle", "random")]
     pairs = [(s, "A0") for s in sources if s != "A0"] + [("A0", "random")]
-    if "A3+A1" in sources and "A1" in sources:
-        pairs.insert(0, ("A3+A1", "A1"))
+    if "A3" in sources and "A1" in sources:
+        pairs.insert(0, ("A3", "A1"))
     con = pd.DataFrame([wave_bootstrap(per_wave, x, y, m, a.bootstrap, a.seed) for x, y in pairs for m in METHODS])
 
     report = [f"# Stage 3 matching ({time.strftime('%Y-%m-%d %H:%M')})", "",
-              f"- predictions: Stage 1 `{a0_path.name}`" + (f"; Stage 2 `{a.stage2}` mode `{a.mode}`" if a.stage2 else ""),
+              f"- predictions: Stage 1 `{a0_path.name}`" + (f"; Stage 2 `{a.stage2}`" if a.stage2 else ""),
               f"- tau {a.tau} (Hungarian on P(match)), theta {a.theta} (deferred acceptance on P(dec)); "
               f"P(match) = Phi2(Phi^-1 p_ij, Phi^-1 p_ji; r_wave), r from Stage 1",
               f"- {per_wave['wave'].nunique()} waves; a pair is in the market when it met and every source predicts "

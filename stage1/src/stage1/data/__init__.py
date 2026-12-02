@@ -1,7 +1,5 @@
-"""Stage 1 datasets: Speed Dating in its OpenML form and the original Columbia CSV."""
+"""Stage 1 data: the original Columbia Speed Dating CSV (the project's only dataset)."""
 
 from stage1.data.speed_dating import DyadicData, load
 
-DATASETS = ("columbia", "openml")
-
-__all__ = ["DATASETS", "DyadicData", "load"]
+__all__ = ["DyadicData", "load"]

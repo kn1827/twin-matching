@@ -11,8 +11,6 @@ Blocks and the linear-predictor part they feed (14):
 | self_partner | partner sinc/intel/fun/amb self-ratings         | eta0            |
 | goal         | same_goal                                       | etaG            |
 | interests    | int_corr (Pearson, >= 8 common items), Jaccard top-5 | etaG       |
-| bf_partner   | fit(j, c_i) and partner Big Five P~_j            | etaP_fit, etaP_resid |
-| bf_actor     | chooser Big Five P~_i                            | etaP_actor      |
 | miss_*       | 1 - r_g for each block (missing-indicator method) | eta0          |
 
 Missing data (missing-indicator method, Van Ness et al. 2023): block g enters as r_g (x - mu_hat) and a
@@ -28,19 +26,16 @@ from dataclasses import field as dc_field
 
 import numpy as np
 
-from stage1.context.styles import DOMAINS
-from stage1.fit import fit_scores
 
 SELF_KEYS = ("sinc", "intel", "fun", "amb")          # Columbia sinc3_1, intel3_1, fun3_1, amb3_1
 N_INTERESTS = 17
-BLOCKS = ("age", "field", "self_actor", "self_partner", "goal", "interests", "bf_actor", "bf_partner")
-PERSON_BLOCKS = ("age", "field", "self", "goal", "interests", "bf")   # what random masking hides per person
+BLOCKS = ("age", "field", "self_actor", "self_partner", "goal", "interests")
+PERSON_BLOCKS = ("age", "field", "self", "goal", "interests")   # what random masking hides per person
 
 COLUMNS: tuple[str, ...] = (
     ("intercept", "actor_male", "actor_age", "partner_age", "abs_age_gap", "same_field")
     + tuple(f"actor_{k}" for k in SELF_KEYS) + tuple(f"partner_{k}" for k in SELF_KEYS)
-    + ("same_goal", "int_corr", "jaccard_top5", "fit")
-    + tuple(f"partner_bf_{d}" for d in DOMAINS) + tuple(f"actor_bf_{d}" for d in DOMAINS)
+    + ("same_goal", "int_corr", "jaccard_top5")
     + tuple(f"miss_{b}" for b in BLOCKS)
 )
 COL = {c: i for i, c in enumerate(COLUMNS)}
@@ -48,15 +43,10 @@ BLOCK_COLUMNS = {
     "age": ("actor_age", "partner_age", "abs_age_gap"), "field": ("same_field",),
     "self_actor": tuple(f"actor_{k}" for k in SELF_KEYS), "self_partner": tuple(f"partner_{k}" for k in SELF_KEYS),
     "goal": ("same_goal",), "interests": ("int_corr", "jaccard_top5"),
-    "bf_actor": tuple(f"actor_bf_{d}" for d in DOMAINS),
-    "bf_partner": ("fit",) + tuple(f"partner_bf_{d}" for d in DOMAINS),
 }
 ETA_PART = {c: "eta0" for c in COLUMNS}
-ETA_PART.update({"same_goal": "etaG", "int_corr": "etaG", "jaccard_top5": "etaG", "fit": "etaP_fit"})
-ETA_PART.update({f"partner_bf_{d}": "etaP_resid" for d in DOMAINS})
-ETA_PART.update({f"actor_bf_{d}": "etaP_actor" for d in DOMAINS})
-ACTOR_ONLY = ("actor_male", "actor_age") + tuple(f"actor_{k}" for k in SELF_KEYS) \
-    + tuple(f"actor_bf_{d}" for d in DOMAINS) + ("miss_self_actor", "miss_bf_actor")
+ETA_PART.update({"same_goal": "etaG", "int_corr": "etaG", "jaccard_top5": "etaG"})
+ACTOR_ONLY = ("actor_male", "actor_age") + tuple(f"actor_{k}" for k in SELF_KEYS) + ("miss_self_actor",)
 
 
 @dataclass
@@ -69,10 +59,6 @@ class Persona:
     goal: str | None = None
     interests: np.ndarray = dc_field(default_factory=lambda: np.full(N_INTERESTS, np.nan))
     self_ratings: np.ndarray = dc_field(default_factory=lambda: np.full(len(SELF_KEYS), np.nan))
-    bf: np.ndarray = dc_field(default_factory=lambda: np.full(5, np.nan))   # O, C, E, A, N in [0, 1]
-    bf_source: str = "none"                    # measured | proxy | none
-    context_text: str | None = None
-    market: str | None = None
     extra: dict = dc_field(default_factory=dict)  # raw pre-date fields kept for baselines
 
 
@@ -86,13 +72,9 @@ class PersonTable:
     goal: np.ndarray
     interests: np.ndarray
     self_ratings: np.ndarray
-    bf_es: np.ndarray                          # O, C, E, A, ES (= -N) in raw [0,1] units, nan = missing
 
     @classmethod
     def from_personas(cls, personas: list[Persona]) -> "PersonTable":
-        bf = np.array([np.asarray(p.bf, float) for p in personas]).reshape(len(personas), 5)
-        bf_es = bf.copy()
-        bf_es[:, 4] = -bf[:, 4]
         return cls(
             ids=[p.pid for p in personas],
             gender=np.array([np.nan if p.gender is None else float(p.gender) for p in personas]),
@@ -101,7 +83,6 @@ class PersonTable:
             goal=np.array([p.goal for p in personas], dtype=object),
             interests=np.array([np.asarray(p.interests, float) for p in personas]).reshape(len(personas), N_INTERESTS),
             self_ratings=np.array([np.asarray(p.self_ratings, float) for p in personas]).reshape(len(personas), 4),
-            bf_es=bf_es,
         )
 
     def masked(self, rate: float, rng: np.random.Generator, persons: np.ndarray | None = None) -> "PersonTable":
@@ -113,19 +94,17 @@ class PersonTable:
         sel = np.ones(n, bool) if persons is None else np.isin(np.arange(n), persons)
         hide = {b: (rng.random(n) < rate) & sel for b in PERSON_BLOCKS}
         t = replace(self, age=self.age.copy(), field=self.field.copy(), goal=self.goal.copy(),
-                    interests=self.interests.copy(), self_ratings=self.self_ratings.copy(), bf_es=self.bf_es.copy())
+                    interests=self.interests.copy(), self_ratings=self.self_ratings.copy())
         t.age[hide["age"]] = np.nan
         t.field[hide["field"]] = None
         t.goal[hide["goal"]] = None
         t.interests[hide["interests"]] = np.nan
         t.self_ratings[hide["self"]] = np.nan
-        t.bf_es[hide["bf"]] = np.nan
         return t
 
 
 @dataclass(frozen=True)
 class FeatureConfig:
-    trait_block_missing_if_ge: int = 3
     self_block_missing_if_ge: int = 2
     int_corr_min_common_items: int = 8
     top_k_interests: int = 5
@@ -162,10 +141,6 @@ def _pair_raw(t: PersonTable, a: np.ndarray, p: np.ndarray, cfg: FeatureConfig) 
     out["self_actor"], out["self_partner"] = sa, sp
     out["r_self_actor"] = np.isnan(sa).sum(1) < cfg.self_block_missing_if_ge
     out["r_self_partner"] = np.isnan(sp).sum(1) < cfg.self_block_missing_if_ge
-    ba, bp = t.bf_es[a], t.bf_es[p]
-    out["bf_actor"], out["bf_partner"] = ba, bp
-    out["r_bf_actor"] = np.isnan(ba).sum(1) < cfg.trait_block_missing_if_ge
-    out["r_bf_partner"] = np.isnan(bp).sum(1) < cfg.trait_block_missing_if_ge
     out["actor_male"] = t.gender[a]
     return out
 
@@ -205,8 +180,6 @@ class Standardizer:
         st = {"age": ms(t.age[persons]), "male": ms(t.gender[persons])}
         for k in range(4):
             st[f"self_{k}"] = ms(t.self_ratings[persons, k])
-        for d in range(5):
-            st[f"bf_{d}"] = ms(t.bf_es[persons, d])
         for c in ("abs_age_gap", "int_corr", "jaccard_top5"):
             st[c] = ms(raw[c])
         for c in ("same_field", "same_goal"):          # binaries are z-scored too: one prior width per SD
@@ -228,8 +201,6 @@ class Standardizer:
 @dataclass
 class Design:
     X: np.ndarray                 # (n, len(COLUMNS))
-    fit_parts: np.ndarray         # (n, 5) D~_d * P~_j,d
-    P_partner: np.ndarray         # (n, 5) P~_j (0 where masked)
     present: dict                 # block -> (n,) bool
 
 
@@ -252,22 +223,20 @@ def pair_hide(ph: dict, actors: np.ndarray, partners: np.ndarray) -> dict:
     a, p = np.asarray(actors), np.asarray(partners)
     return {"age": ph["age"][a] | ph["age"][p], "field": ph["field"][a] | ph["field"][p],
             "self_actor": ph["self"][a], "self_partner": ph["self"][p],
-            "goal": ph["goal"][a] | ph["goal"][p], "interests": ph["interests"][a] | ph["interests"][p],
-            "bf_actor": ph["bf"][a], "bf_partner": ph["bf"][p]}
+            "goal": ph["goal"][a] | ph["goal"][p], "interests": ph["interests"][a] | ph["interests"][p]}
 
 
-def design_matrix(t: PersonTable, actors: np.ndarray, partners: np.ndarray, D_tilde: np.ndarray,
-                  std: Standardizer, cfg: FeatureConfig = FeatureConfig()) -> Design:
-    """Rows of the design for directed pairs actors[k] -> partners[k]. D_tilde is the chooser's context
-    demand, (n, 5) or (5,)."""
-    return design_from_raw(_pair_raw(t, np.asarray(actors), np.asarray(partners), cfg), D_tilde, std)
+def design_matrix(t: PersonTable, actors: np.ndarray, partners: np.ndarray, std: Standardizer,
+                  cfg: FeatureConfig = FeatureConfig()) -> Design:
+    """Rows of the design for directed pairs actors[k] -> partners[k]."""
+    return design_from_raw(_pair_raw(t, np.asarray(actors), np.asarray(partners), cfg), std)
 
 
 _RAW_PRESENT = {"age": "r_age", "field": "r_field", "self_actor": "r_self_actor", "self_partner": "r_self_partner",
-                "goal": "r_goal", "interests": "r_interests", "bf_actor": "r_bf_actor", "bf_partner": "r_bf_partner"}
+                "goal": "r_goal", "interests": "r_interests"}
 
 
-def design_from_raw(raw: dict, D_tilde: np.ndarray, std: Standardizer, hide: dict | None = None) -> Design:
+def design_from_raw(raw: dict, std: Standardizer, hide: dict | None = None) -> Design:
     """Design rows from precomputed pair quantities; `hide` (block -> bool rows) masks blocks on top of
     the observed missingness."""
     if hide:
@@ -296,38 +265,21 @@ def design_from_raw(raw: dict, D_tilde: np.ndarray, std: Standardizer, hide: dic
     put(BLOCK_COLUMNS["interests"], [std.z("int_corr", raw["int_corr"]), std.z("jaccard_top5", raw["jaccard_top5"])],
         raw["r_interests"])
 
-    def ptilde(v, present):
-        z = np.column_stack([std.z(f"bf_{d}", v[:, d]) for d in range(5)])
-        trait_ok = ~np.isnan(z) & present[:, None]
-        return np.where(trait_ok, z, 0.0), trait_ok
-
-    Pj, okj = ptilde(raw["bf_partner"], raw["r_bf_partner"])
-    Pi, _ = ptilde(raw["bf_actor"], raw["r_bf_actor"])
-    fit, parts = fit_scores(Pj, okj, np.broadcast_to(np.asarray(D_tilde, float), (n, 5)))
-    X[:, COL["fit"]] = fit
-    for d, dom in enumerate(DOMAINS):
-        X[:, COL[f"partner_bf_{dom}"]] = Pj[:, d]
-        X[:, COL[f"actor_bf_{dom}"]] = Pi[:, d]
     present = {"age": r_age, "field": raw["r_field"], "self_actor": raw["r_self_actor"],
-               "self_partner": raw["r_self_partner"], "goal": raw["r_goal"], "interests": raw["r_interests"],
-               "bf_actor": raw["r_bf_actor"], "bf_partner": raw["r_bf_partner"]}
+               "self_partner": raw["r_self_partner"], "goal": raw["r_goal"], "interests": raw["r_interests"]}
     for b in BLOCKS:
         X[:, COL[f"miss_{b}"]] = (~present[b]).astype(float)
-    return Design(X=X, fit_parts=parts, P_partner=Pj, present=present)
+    return Design(X=X, present=present)
 
 
 @dataclass
 class Features:
     x: np.ndarray
-    fit: float
-    fit_parts: np.ndarray
     mask: dict
 
 
-def build_features(pi: Persona, pj: Persona, cd_i, std: Standardizer,
-                   cfg: FeatureConfig = FeatureConfig()) -> Features:
-    """Features of one directed pair i -> j (spec signature); cd_i is the chooser's ContextDemand."""
+def build_features(pi: Persona, pj: Persona, std: Standardizer, cfg: FeatureConfig = FeatureConfig()) -> Features:
+    """Features of one directed pair i -> j."""
     t = PersonTable.from_personas([pi, pj])
-    d = design_matrix(t, np.array([0]), np.array([1]), cd_i.D_tilde, std, cfg)
-    return Features(x=d.X[0], fit=float(d.X[0, COL["fit"]]), fit_parts=d.fit_parts[0],
-                    mask={b: bool(~v[0]) for b, v in d.present.items()})
+    d = design_matrix(t, np.array([0]), np.array([1]), std, cfg)
+    return Features(x=d.X[0], mask={b: bool(~v[0]) for b, v in d.present.items()})

@@ -3,6 +3,21 @@
 Ghi mọi chỗ bản hiện thực lệch khỏi thiết kế, kèm lý do. Nhãn **[đề xuất]**,
 **[quy ước]** dùng như trong đặc tả.
 
+## twinconv 0.9.0 — bỏ Big Five, đầu vào lịch sử, điểm khía cạnh tính bằng thuật toán (02/12/2026)
+
+- **Bỏ Big Five** (`personality.py`, κ theo tính cách, nghiêng phong cách lượt, chế độ `--personality`, `--bigfive`):
+  lần chạy đầy đủ (Qwen2.5-3B, 100 buổi hẹn, đợt 1–4) cho A3-B − A3-Bx = −0,026 AUC [−0,080; 0,027], tức Big Five
+  đúng người không hơn giả dược, khớp với Ye et al. (2026). κ giờ là hằng số quần thể (κ⁺ = 0,25, κ⁻ = 0,35).
+- **Đầu vào lịch sử** (`history.py`): điểm i đã chấm những người gặp trước trong đêm (`order` nhỏ hơn) và điểm tự chấm
+  của đối phương (`attr3_1`, hoặc `attr3_s` sau điểm giữa). Không gì đo tại hoặc sau buổi hẹn hiện tại được dùng.
+- **6 vòng** (≈ 4 phút) thay cho 4; sau mỗi vòng twin chỉ trả `like` và P(dec); bỏ phiếu đầy đủ cuối buổi.
+- **Điểm 6 khía cạnh** tính bằng thuật toán (`AspectModel`): suy luận về đối phương kéo về phía thiện cảm a_t theo
+  trọng số `attr1_1`…`shar1_1` của chính người đó, quy về thang chấm quen từ các buổi trước. **[đề xuất]** Hệ số co về
+  quần thể = 3 buổi, đặt trước.
+- **Nhánh gọn lại**: A0 (a⁰), A1 (a⁰ + lịch sử, cross-fit), A2 (twin vòng 0), A3 (a_6). Bỏ A2a/A2b, A4, A3+A1.
+  Đầu ra mới: AUC theo vòng (vòng tối ưu), AUC theo khía cạnh, AUC tổng.
+- `experiments/history_baseline.py`: A0 so với A1 trên mọi cặp có hướng (không cần LLM).
+
 ## twinconv 0.8.0 — một twin, cơ chế Big Five (01/12/2026)
 
 - Theo proposal 01/12: bỏ hai bộ xử lý (`adapter.py`) và hai twin `persona` / `agent` (`twins/`). Đề tài tự dựng

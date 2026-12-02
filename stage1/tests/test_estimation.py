@@ -1,20 +1,16 @@
 """Offline estimators: exact Gaussian block of the Gibbs sampler, recovery on simulated SRRM data, the
-Laplace batch update, the reader estimator (Buhlmann k + monotone theta + ICC), catalog profiles, the
-weighted bootstrap AUC, the data loaders (when the raw files are present) and the static_scores writer."""
+Laplace batch update, the
+weighted bootstrap AUC, the data loader (when the raw files are present) and the static_scores writer."""
 
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 import pytest
 from sklearn.metrics import roc_auc_score
 
-from stage1.context.demand import ReaderArtifacts, extract_demands
-from stage1.context.styles import STYLES
 from stage1.metrics import _WAUC
 from stage1.offline.gibbs import GibbsConfig, SRRMGibbs, split_rhat
 from stage1.offline.probit import probit_map
-from stage1.offline.reader import estimate_catalog, estimate_reader, evaluate_reader, icc2k
 
 
 def _sim_srrm(n_side=30, waves=3, p=3, seed=0, beta=(-0.2, 0.6, -0.4), sa2=0.5, sb2=0.3, sab=-0.1, rho=0.3):
@@ -97,12 +93,10 @@ def test_probit_map_matches_unpenalised_limit():
 def test_laplace_update_moves_toward_new_data():
     from stage1.features import COL, COLUMNS, Standardizer
     from stage1.offline.estimate import laplace_update
-    from stage1.srrm import Identification, LockedSRRM
-    ident = Identification("free", np.zeros(5))
-    cols = ident.model_columns()
+    from stage1.srrm import LockedSRRM
     active = ["intercept", "actor_male"]
     model = LockedSRRM(beta=np.zeros(len(COLUMNS)), sigma_a2=0.5, sigma_b2=0.5, sigma_ab=0.0, rho=0.0,
-                       standardizer=Standardizer({}), ident=ident,
+                       standardizer=Standardizer({}),
                        meta={"active_model_columns": active, "marginal_mean_model": [0.0, 0.0],
                              "marginal_cov_model": [[0.01, 0.0], [0.0, 0.01]]})
     rng = np.random.default_rng(0)
@@ -113,76 +107,6 @@ def test_laplace_update_moves_toward_new_data():
     new = laplace_update(model, Xr, y)
     assert new.beta[COL["actor_male"]] > 0.1 * model.s
     assert new.meta["laplace_updates"] == 1
-    assert len(cols) == len(COLUMNS)
-
-
-# ---------------------------------------------------------------------------------------- reader
-TEMPLATES = [("bare", "{a}", None), ("cue", "{a}, {k}", "base"), ("cue", "{a}, really {k}", "strong"),
-             ("minimal_pair", "{a}, somewhat {k}", "weak"), ("minimal_pair", "{a}, no need for {k}", "neg")]
-KW = {"DEP": "punctual", "INN": "creative", "COO": "teamwork", "SOC": "sociable", "STR": "pressure",
-      "CUR": "curious"}
-
-
-def _synthetic_labels(art, true_theta, true_k, n_raters=4, noise=0.4, seed=0):
-    rng = np.random.default_rng(seed)
-    rows = []
-    tid = 0
-    for cid, e in art.catalog.contexts.items():
-        prior = art.catalog.profile_of(cid)
-        for kind, tmpl, cls in TEMPLATES:
-            for s, kw in KW.items():
-                text = tmpl.format(a=e.aliases[0], k=kw)
-                true = prior.copy()
-                if cls is not None:
-                    i = STYLES.index(s)
-                    Z = 1 / (1 + true_k)
-                    true[i] = Z * true_theta[cls] + (1 - Z) * prior[i] + rng.normal(0, 0.15)
-                for r in range(n_raters):
-                    for i, st in enumerate(STYLES):
-                        val = int(np.clip(np.round(true[i] + rng.normal(0, noise)), -3, 3))
-                        rows.append((f"t{tid}", text, "en", cid, kind, f"r{r}", st, val))
-                tid += 1
-                if cls is None:
-                    break
-    return pd.DataFrame(rows, columns=["text_id", "text", "lang", "context_id", "kind", "rater_id", "style", "rating"])
-
-
-def test_reader_estimation_recovers_order(art):
-    theta = {"neg": -1.0, "weak": 1.0, "base": 2.0, "strong": 2.8}
-    labels = _synthetic_labels(art, theta, true_k=0.5)
-    est = estimate_reader(labels, art.lexicon, art.catalog)
-    th = est.theta[0]
-    i = {c: k for k, c in enumerate(("neg", "rev", "weak", "base", "strong"))}
-    assert th[i["neg"]] <= th[i["weak"]] <= th[i["base"]] <= th[i["strong"]]
-    assert th[i["strong"]] > th[i["neg"]] + 1.5
-    assert est.status == "estimated" and np.all(est.k > 0)
-    ev = evaluate_reader(est, labels)
-    assert ev["mae"] < 0.6 and ev["basic_match_accuracy"] > 0.95
-    # round trip through the hashed artifact
-    from tests.conftest import LEX  # noqa: F401
-    cd = extract_demands("study group, really punctual", None, est)
-    assert cd.reader_status == "estimated"
-
-
-def test_icc_and_catalog():
-    rng = np.random.default_rng(0)
-    truth = rng.normal(size=30)
-    M = truth[:, None] + rng.normal(0, 0.3, (30, 4))
-    assert icc2k(M) > 0.9
-    assert icc2k(rng.normal(size=(30, 4))) < 0.5
-    rows = [(c, f"r{r}", s, int(np.clip(round(v + rng.normal(0, 0.5)), -3, 3)))
-            for c, base in (("study_group", 1.0), ("running", -0.5), ("gym", 0.5)) for r in range(3)
-            for s, v in zip(STYLES, base + rng.normal(0, 1, 12))]
-    out = estimate_catalog(pd.DataFrame(rows, columns=["context_id", "rater_id", "style", "rating"]))
-    assert set(out) == {"study_group", "running", "gym"} and out["gym"]["n_raters"] == 3
-    assert all(-3 <= out[c]["profile"][s]["mean"] <= 3 for c in out for s in STYLES)
-
-
-def test_reader_artifact_roundtrip(tmp_path, art):
-    p = tmp_path / "reader.json"
-    art.save(p)
-    back = ReaderArtifacts.load(p, art.lexicon, art.catalog)
-    assert back.hash == art.hash and np.array_equal(back.theta, art.theta)
 
 
 # ---------------------------------------------------------------------------------------- metrics
@@ -198,48 +122,38 @@ def test_weighted_auc_equals_sklearn():
 
 
 # ---------------------------------------------------------------------------------------- data + db
-def _have(name):
-    from stage1.data.speed_dating import DEFAULT_DIR, FILES
-    return (DEFAULT_DIR / FILES[name]).exists()
+def _have():
+    from stage1.data.speed_dating import DEFAULT_DIR, FILE
+    return (DEFAULT_DIR / FILE).exists()
 
 
-@pytest.mark.skipif(not _have("columbia"), reason="Columbia CSV not downloaded")
+@pytest.mark.skipif(not _have(), reason="Columbia CSV not downloaded")
 def test_columbia_loader():
     from stage1.data import load
-    d = load("columbia", download=False)
+    d = load(download=False)
     assert len(d.personas) == 551 and d.waves.tolist() == list(range(1, 22))
     assert 0.40 < d.pairs["y"].mean() < 0.44
-    assert all(p.bf_source == "none" for p in d.personas)
 
 
-@pytest.mark.skipif(not _have("openml"), reason="OpenML ARFF not downloaded")
-def test_openml_loader_rebuilds_persons():
-    from stage1.data import load
-    d = load("openml", download=False)
-    assert d.info["persons_rebuilt"] == 551
-    assert d.info["partner_linked"] / d.info["rows"] > 0.99
-    assert d.info["decision_o_consistency"] == 1.0
-
-
-@pytest.mark.skipif(not _have("columbia"), reason="Columbia CSV not downloaded")
-def test_static_scores_writer(tmp_path, art):
+@pytest.mark.skipif(not _have(), reason="Columbia CSV not downloaded")
+def test_static_scores_writer(tmp_path):
     from stage1.data import load
     from stage1.offline.estimate import Problem, SRRMSettings, _active
     from stage1.srrm import LockedSRRM
     from stage1.static import Stage1DB, run_stage1
-    d = load("columbia", download=False)
-    prob = Problem(d, art, SRRMSettings())
+    from stage1.features import COLUMNS
+    d = load(download=False)
+    prob = Problem(d, SRRMSettings())
     rows = np.flatnonzero(np.isin(prob.wave, [1, 2, 3]))
     std = prob.standardizer(rows)
-    Xm = prob.ident.to_model(prob.raw_design(rows, std))
-    act = _active(Xm, prob.ident.model_columns())
+    Xm = prob.raw_design(rows, std)
+    act = _active(Xm, list(COLUMNS))
     b, _ = probit_map(Xm[:, act], prob.y[rows], np.full(act.sum(), 0.5))
     bm = np.zeros(Xm.shape[1])
     bm[act] = b * 1.4
-    model = LockedSRRM(beta=prob.ident.to_raw_coef(bm), sigma_a2=0.5, sigma_b2=0.46, sigma_ab=-0.1, rho=0.2,
-                       standardizer=std, ident=prob.ident)
+    model = LockedSRRM(beta=bm, sigma_a2=0.5, sigma_b2=0.46, sigma_ab=-0.1, rho=0.2, standardizer=std)
     db = Stage1DB(tmp_path / "s1.db")
-    info = run_stage1(db, d, art, model)
+    info = run_stage1(db, d, model)
     n = db.con.execute("SELECT COUNT(*), MIN(a0), MAX(a0) FROM static_scores").fetchone()
     db.close()
     assert info["static_rows"] == n[0] > 0 and 0 < n[1] <= n[2] < 1

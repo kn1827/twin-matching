@@ -2,7 +2,6 @@
   "args": {
     "a0": null,
     "stage2": null,
-    "mode": "own",
     "tau": 0.1,
     "theta": 0.0,
     "random": 200,
@@ -10,7 +9,7 @@
     "seed": 0,
     "out": "result/a0_all_waves"
   },
-  "a0": "crossfit_columbia_fda9a924_0e285a46cb24_829c1012_6204169a.csv",
+  "a0": "crossfit_columbia_fda9a924_6dda762b4f60_fd5964fd.csv",
   "r": {
     "1": -0.03838055596015174,
     "2": -0.02831203901689024,
@@ -34,5 +33,5 @@
     "20": -0.049440483788802544,
     "21": -0.07516377143300089
   },
-  "seconds": 49.8
+  "seconds": 50.7
 }

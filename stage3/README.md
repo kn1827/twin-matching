@@ -30,7 +30,7 @@ này cho đúng m⁰ của Stage 1 (có test kiểm). τ = 0,10 và θ = 0 (danh
   `random` = trung bình các ghép ngẫu nhiên đủ số cặp. Cột `random->oracle` = phần khoảng cách ngẫu nhiên → oracle
   Hungarian mà phương pháp lấp được (0 = ngẫu nhiên, 1 = oracle).
 - **Đối chiếu** (H6): chênh lệch tổng số cặp chặn và số match thật giữa hai nguồn dự báo, khoảng tin cậy 95% bằng
-  lấy mẫu lại theo đợt: A3+A1 so với A1, mỗi nhánh so với A0, A0 so với ngẫu nhiên.
+  lấy mẫu lại theo đợt: A3 so với A1, mỗi nhánh so với A0, A0 so với ngẫu nhiên.
 
 ## Chạy
 
@@ -43,13 +43,13 @@ python experiments/run_matching.py
 ```
 
 ```powershell
-python experiments/run_matching.py --stage2 ../stage2/result/pilot_qwen3b --mode own
+python experiments/run_matching.py --stage2 ../stage2/result/dry_mock
 ```
 
 | Tuỳ chọn | Giá trị |
 |---|---|
 | `--a0` | file cross-fit của Stage 1 (mặc định file mới nhất trong `stage1/result/cache`) |
-| `--stage2`, `--mode` | thư mục một lần chạy Stage 2 và chế độ Big Five (`none`, `own`, `shuffled`); điểm các nhánh A0–A4, A3+A1 được tính lại (cross-fit) từ `directed_pairs.csv`, và mọi nguồn chạy trên cùng tập cặp |
+| `--stage2` | thư mục một lần chạy Stage 2; điểm bốn nhánh A0–A3 được tính lại từ `directed_pairs.csv` (A1 cross-fit, A3 = a_T), và mọi nguồn chạy trên cùng tập cặp |
 | `--tau`, `--theta` | ghi đè `matching.tau`, `matching.theta` |
 | `--random`, `--bootstrap`, `--seed` | số ghép ngẫu nhiên mỗi đợt, số lần lấy mẫu lại, hạt giống |
 
@@ -70,7 +70,7 @@ Chỉ dùng a⁰ của Stage 1 (`result/a0_all_waves/`), 21 đợt, 268 cặp đ
 Ghép từ hồ sơ hơn ngẫu nhiên khoảng 9 match thật và ít hơn 13–21 cặp chặn, nhưng khoảng tin cậy theo đợt còn chứa
 0, và mới lấp được khoảng 6% khoảng cách tới oracle. Hai phía đề nghị cho cùng một kết quả vì a⁰ xếp hạng gần như
 chung cho mọi người (hiệu ứng "dễ được chọn" của SRRM), nên ghép ổn định gần như duy nhất. Kết quả với Stage 2 cần
-chạy LLM thật trên các thị trường đủ lớn; `result/dry_mock_own/` chỉ kiểm đường chạy (LLM giả, 13 cặp).
+chạy LLM thật trên các thị trường đủ lớn; `result/dry_mock/` chỉ kiểm đường chạy (LLM giả, đợt 1–4).
 
 ## Mã nguồn
 

@@ -4,6 +4,18 @@ Every place where this implementation departs from the Stage 1 tech spec ("Stage
 request by keywords"), or fixes something the spec leaves open, with the reason. Tags follow the spec:
 **[proposal]** design choice, **[convention]** pre-registered procedural choice.
 
+## 1.1.0 (02/12/2026)
+
+- **Bỏ Big Five và bộ đọc ngữ cảnh.** Xoá khối `bf_actor` / `bf_partner`, cột `fit`, nhận dạng một ngữ cảnh
+  (`Identification`, `delta`), các phần η `etaP_*`, gói `context/` (từ điển, catalog, mức yêu cầu O\*NET), `fit.py`,
+  `offline/reader.py` và mục `personality_fit`, `context_reader` của config. Lý do: Big Five không giúp ở Stage 2
+  (A3-B − A3-Bx = −0,026 AUC [−0,080; 0,027]), và trên Columbia khối Big Five luôn thiếu (chỉ vào như chỉ báo thiếu);
+  đầu ra duy nhất của bộ đọc ngữ cảnh là mức yêu cầu theo Big Five. η = η₀ + η_G.
+- **Một bộ dữ liệu.** Chỉ còn Columbia CSV, đặt ở `data/speed_dating/` tại gốc repo cho cả ba stage; bỏ OpenML 40536,
+  `--dataset`, `--reader`.
+- Cross-fit chạy lại trên 21 đợt: AUC 0,566 [0,545; 0,585], AUC trong từng người chọn 0,564, match AUC 0,558,
+  log-loss 0,674.
+
 ## 1.0.0 (19/11/2026)
 
 ### Scope decided with the user

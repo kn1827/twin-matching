@@ -3,6 +3,14 @@
 Ghi mọi chỗ bản hiện thực lệch khỏi một quy tắc **NÊN** của Đặc tả kỹ thuật, kèm lý do (Đặc tả Mục 0).
 Chỗ lệch một quy tắc **PHẢI** không được ghi ở đây mà phải sửa đặc tả và đề cương cùng lúc.
 
+## 02/12/2026 — bỏ Big Five, một bộ dữ liệu
+
+- Xoá Big Five ở mọi stage (lý do và kết quả: `stage1/CHANGELOG.md` 1.1.0, `stage2/CHANGELOG.md` 0.9.0), gói cấu hình
+  cũ `src/gnwt/` (không còn mã nào dùng, mang trọng số Big Five), mục `personality`, `llm`, `core`, `stage1`…`stage4`,
+  `data`, `analysis` của `config/params.yaml`; file chỉ còn `session`, `affinity`, `matching`.
+- Một bộ dữ liệu cho cả ba stage: `data/speed_dating/columbia_speed_dating.csv`. Đã xoá `datavastage1/` (kể cả Big Five
+  proxy), `results.zip`, `stage1/data/` (bản cũ, từ điển, catalog), `stage2/data/` (cache LLM) và kết quả OpenML.
+
 ## B1 — khung dự án, LLM client, ghi chi phí (07/11/2026)
 
 ### Lệch tạm thời, PHẢI trả trước E1
