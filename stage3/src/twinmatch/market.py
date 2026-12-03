@@ -57,16 +57,9 @@ def wave_r(a0_path: Path) -> dict[int, float]:
 
 
 def stage2_predictions(run_dir: Path) -> pd.DataFrame:
-    """P(dec) of every Stage 2 arm (A1 cross-fitted), recomputed from a run's directed_pairs.csv."""
-    _use(STAGE2_SRC)
-    from twinconv.readout import arm_scores
+    """P(dec) of every Stage 2 arm, as written by the run (decision algorithm fitted on the other waves)."""
     d = pd.read_csv(Path(run_dir) / "directed_pairs.csv")
-    T = max(int(c[3:]) for c in d.columns if c.startswith("a_t"))
-    scores, _ = arm_scores(d, T)
-    out = d[["chooser", "chosen"]].copy()
-    for arm, p in scores.items():
-        out[f"p_{arm}"] = p
-    return out
+    return d[["chooser", "chosen", *(f"p_{k}" for k in ("A0", "A1", "A2", "A3", "ceiling"))]]
 
 
 def p_match(p_ij, p_ji, r: float) -> np.ndarray:

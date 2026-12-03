@@ -1,4 +1,4 @@
-"""Twin, information rules, history input (no leakage), aspect algorithm, one full date, readout (mock LLM)."""
+"""Twin, information rules, history input (no leakage), one full date, decision algorithm, readout (mock LLM)."""
 
 from __future__ import annotations
 
@@ -6,15 +6,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from twinconv.contract import AnswerDist, Ctx
+from twinconv.contract import Act, AnswerDist, Ctx
 from twinconv.engine import Belief, DateSession, EngineConfig, PartnerPrior, Side, public_items
-from twinconv.history import ASPECTS, RATINGS, SELF, AspectModel, Calib, attach, history_text
-from twinconv.itembank import APPRAISAL_ITEMS, BANK, INTERESTS, ITEMS, SETTING, PersonRecord
+from twinconv.history import ASPECTS, RATINGS, SELF, attach, habit, history_text
+from twinconv.itembank import APPRAISAL_ITEMS, BANK, ITEMS, SETTING, PersonRecord
 from twinconv.llm import LLM
-from twinconv.readout import arm_scores, aspect_table, round_table
-from twinconv.twin import PersonaTwin, gate
-
-INT_ITEMS = [f"int_{k}" for k in INTERESTS]
+from twinconv.readout import HISTORY_COLS, arms, aspect_table, decision_scores, round_table
+from twinconv.twin import PersonaTwin, gate, style
 
 
 def person(pid: str, row: int, seed: int) -> PersonRecord:
@@ -43,14 +41,45 @@ def test_twin_answers(llm, people):
     assert obs.source == "observed" and obs.mode == people[0].answers["int_hiking"]
 
 
-def test_gate_never_passes_appraisal():
-    assert gate({"age": 1, "app_dec": 1, "nonsense": 0}) == {"age": 1}
+def test_gate_never_passes_appraisal_or_self_ratings():
+    assert gate({"age": 1, "app_attr": 1, "self_attr": 2, "nonsense": 0}) == {"age": 1}
 
 
-def test_appraisal_items_are_never_person_values(people):
+def test_appraisal_items_are_the_six_aspects(people):
     for p in people:
         assert not any(k.startswith("app_") for k in p.answers)
-    assert all(it.depth == 0 for it in APPRAISAL_ITEMS)
+    assert [it.item_id for it in APPRAISAL_ITEMS] == [f"app_{a}" for a in ASPECTS]
+    assert all(it.depth == 0 and it.ordinal for it in APPRAISAL_ITEMS)
+
+
+class Recorder(LLM):
+    """Mock LLM that keeps every prompt."""
+    def __init__(self, path):
+        super().__init__("mock", cache_path=path)
+        self.prompts = []
+
+    def choice_probs(self, system, prompt, options):
+        self.prompts.append(prompt)
+        return super().choice_probs(system, prompt, options)
+
+    def generate(self, system, prompt, max_tokens=80):
+        self.prompts.append(prompt)
+        return super().generate(system, prompt, max_tokens)
+
+
+def test_twin_speaks_in_style_and_appraises_from_whole_conversation(tmp_path, people):
+    llm = Recorder(tmp_path / "r.sqlite")
+    t = PersonaTwin(people[0], llm)
+    assert "never state these numbers" in style(people[0]) and t.style == style(people[0])
+    said = [Act(k, "1" if k % 2 else "0", "DISCLOSE", "int_hiking", text=f"line {k}") for k in range(10)]
+    ctx = Ctx(SETTING, "0", "1", 5, {"age": 1, "self_attr": 3}, said, "This is your first date tonight.")
+    t.say(Act(5, "0", "ASK", "int_yoga", text="Do you like yoga?"), ctx)
+    assert t.style in llm.prompts[-1] and "Do you like yoga?" in llm.prompts[-1]
+    t.appraise(APPRAISAL_ITEMS, ctx)
+    p = llm.prompts[-1]
+    assert all(f"line {k}" in p for k in range(10))               # every line since the start, not a window
+    assert "My date: line 1" in p and "Me: line 0" in p
+    assert "rate yourself" not in p.split("What you know about your date:")[1]   # partner's self-rating gated
 
 
 # ---------------------------------------------------------------------------------------------- history
@@ -90,28 +119,12 @@ def test_partner_self_rating_switches_at_midpoint(tmp_path):
     assert h["lab_attr"].tolist() == [0.0, 0.0, 1.0]                           # above own mean attr (4)
 
 
-# ------------------------------------------------------------------------------------------ aspect scores
-CAL = Calib(np.full(7, 6.0), np.full(7, 2.0), np.full(5, 7.0), np.ones(5), 0.0, 0.3, np.full(6, 0.3), 0.0, 1.0)
-
-
-def _model(w, pself=7.0):
-    row = {**{f"h_n_{a}": 0 for a in ASPECTS}, **{f"h_mean_{a}": np.nan for a in ASPECTS},
-           **{f"h_var_{a}": np.nan for a in ASPECTS}, **{f"w_{a}": v for a, v in zip(ASPECTS, w)},
-           **{f"pself_{a}": pself for a in SELF}}
-    return AspectModel.build(row, CAL, np.full(len(INT_ITEMS), np.nan), INT_ITEMS)
-
-
-def test_aspects_follow_affinity_and_weights():
-    m = _model(np.full(6, 1 / 6))
-    lo, hi = m.scores(0.2), m.scores(0.8)
-    assert np.allclose(m.scores(0.5), 6.0)                         # neutral affinity, neutral evidence -> habit
-    assert np.allclose(hi - 6.0, 6.0 - lo) and np.all(hi > 6.0)      # equal weights -> every aspect moves equally
-    q = (m.scores(0.7) - m.mu) / m.sd
-    assert m.w @ q == pytest.approx(np.log(0.7 / 0.3))              # weighted sum equals the standardised affinity
-    skew = _model(np.array([0.5, 0.1, 0.1, 0.1, 0.1, 0.1]))
-    d = skew.scores(0.8) - skew.scores(0.5)
-    assert d[0] > 3 * d[1] > 0                                      # the aspect the person cares about moves most
-    assert _model(np.full(6, 1 / 6), pself=9.0).scores(0.5)[0] > 6.0   # a high self-rating raises that aspect
+def test_habit_shrinks_to_population():
+    d = pd.DataFrame({**{f"h_n_{a}": [0, 30] for a in ASPECTS}, **{f"h_mean_{a}": [np.nan, 8.0] for a in ASPECTS},
+                      **{f"h_var_{a}": [np.nan, 1.0] for a in ASPECTS}})
+    mu, sd = habit(d, np.full(6, 6.0), np.full(6, 2.0))
+    assert np.allclose(mu[0], 6.0) and np.allclose(sd[0], 2.0)             # no history -> population
+    assert np.all((mu[1] > 7.7) & (mu[1] < 8.0)) and np.all(sd[1] < 1.2)    # long history -> own habit
 
 
 # ------------------------------------------------------------------------------------------------ one date
@@ -119,45 +132,52 @@ def test_aspects_follow_affinity_and_weights():
 def test_one_date(policy, llm, people):
     prior = PartnerPrior(people[2:])
     cfg = EngineConfig(rounds=6, policy=policy)
-    given = {"self_attr": 4, "self_fun": 0}
-    A = Side(people[0], PersonaTwin(people[0], llm), 0.4, Belief(prior), given=given,
-             history="This is your first date tonight.", aspects_model=_model(np.full(6, 1 / 6)))
-    B = Side(people[1], PersonaTwin(people[1], llm), 0.6, Belief(prior))
+    A = Side(people[0], PersonaTwin(people[0], llm), Belief(prior), history="This is your first date tonight.")
+    B = Side(people[1], PersonaTwin(people[1], llm), Belief(prior))
     res = DateSession(cfg, prior, np.random.default_rng(0)).run(A, B)
-    sa, sb = res["sides"]["0"], res["sides"]["1"]
-    for s in (sa, sb):
-        assert len(s["a_traj"]) == len(s["p_dec"]) == cfg.rounds + 1 and all(0 < a < 1 for a in s["a_traj"])
+    for s in res["sides"].values():
+        assert len(s["aspects"]) == cfg.rounds + 1 and all(len(v) == 6 for v in s["aspects"])
+        assert all(1 <= x <= 10 for v in s["aspects"] for x in v)
         assert s["n_learned"] > 0 and np.isfinite(s["belief_err_final"])
-    assert sa["a_traj"][0] == 0.4 and sb["a_traj"][0] == 0.6         # anchored at a0
-    assert len(sa["aspects"]) == cfg.rounds + 1 and all(len(v) == 6 for v in sa["aspects"]) and sb["aspects"] == []
-    assert not any(a["item"] in given and a["speaker"] == "1" and a["kind"] in ("DISCLOSE", "DISCUSS")
-                   for a in res["transcript"])                       # given self-ratings are not told again
-    for act in res["transcript"]:                                    # only what was observed is "observed"
+    tr = res["transcript"]
+    assert tr[0]["kind"] == "GREET" and all(a["text"].startswith("[mock text") for a in tr)   # every line via say
+    assert not any(a["item"] and BANK[a["item"]].visibility in ("style", "appraisal") for a in tr)
+    for act in tr:                                                   # only what was observed is "observed"
         if act["source"] == "observed":
             spk = people[0] if act["speaker"] == "0" else people[1]
             assert spk.answers[act["item"]] == act["value"]
     assert set(public_items(people[1])) == {"age", "race", "field"}
 
 
-def test_readout_tables():
-    rng = np.random.default_rng(0)
-    n, T = 300, 2
+def _pairs(n, rng, signal):
+    """Synthetic directed pairs: the real aspect ratings carry the decision, the history does not."""
     y = rng.integers(0, 2, n)
-    df = pd.DataFrame({"wave": rng.integers(1, 4, n), "chooser": rng.integers(0, 40, n), "chosen": rng.integers(40, 80, n),
-                       "y": y, "match": 0, "a0": rng.uniform(0.2, 0.8, n), "dec_t0": rng.uniform(0, 1, n)})
-    for c in ("h_n", *[f"h_mean_{k}" for k in RATINGS], *[f"pself_{a}" for a in SELF], *[f"w_{a}" for a in ASPECTS]):
-        df[c] = rng.normal(size=n)
-    for t in range(T + 1):
-        df[f"a_t{t}"] = np.clip(0.5 + (0.1 * t) * (y - 0.5) + rng.normal(0, 0.1, n), 0.01, 0.99)
-        df[f"dec_t{t}"] = df[f"a_t{t}"]
-        for a in ASPECTS:
-            df[f"s_{a}_t{t}"] = df[f"a_t{t}"]
+    d = pd.DataFrame({"wave": rng.integers(1, 4, n), "chooser": rng.integers(0, 60, n), "chosen": rng.integers(60, 120, n),
+                      "y": y, "match": 0, "a0": rng.uniform(0.3, 0.7, n)})
+    for c in HISTORY_COLS:
+        d[c] = rng.normal(size=n)
     for a in ASPECTS:
-        df[f"lab_{a}"] = y.astype(float)
-    rt = round_table(df, T, B=50)
-    assert rt["AUC"].is_monotonic_increasing and rt.loc[0, "AUC"] < 0.6 < rt.loc[T, "AUC"]
-    at = aspect_table(df, T)
-    assert list(at["aspect"]) == list(ASPECTS) and at[f"t{T}"].min() > 0.6
-    scores, scheme = arm_scores(df, T)
-    assert set(scores) == {"A0", "A1", "A2", "A3"} and scheme == "leave-one-wave-out"
-    assert np.all((scores["A1"] > 0) & (scores["A1"] < 1))
+        d[f"h_n_{a}"], d[f"h_mean_{a}"], d[f"h_var_{a}"] = 4, 6.0, 4.0
+        d[f"r_{a}"] = np.clip(6 + signal * (y - 0.5) * 4 + rng.normal(0, 1.5, n), 1, 10)
+        d[f"lab_{a}"] = y.astype(float)
+    return d
+
+
+def test_decision_algorithm_uses_twin_aspects():
+    rng = np.random.default_rng(0)
+    T = 2
+    real = _pairs(3000, rng, 1.0)
+    sim = real.sample(300, random_state=0).reset_index(drop=True)
+    noise = rng.normal(0, 3, (len(sim), 6))
+    for t in range(T + 1):                                         # the twin perceives better round by round
+        for k, a in enumerate(ASPECTS):
+            sim[f"s_{a}_t{t}"] = sim[f"r_{a}"] + noise[:, k] * (1 - t / T) * 2
+    p, _ = decision_scores(real, sim, T)
+    sim = pd.concat([sim, p], axis=1)
+    s = arms(sim)
+    assert set(s) == {"A0", "A1", "A2", "A3", "ceiling"} and all(np.all((v > 0) & (v < 1)) for v in s.values())
+    rt = round_table(sim, T, B=50)
+    auc = lambda k: round_table(sim.assign(p_A3_t0=s[k]), 0, B=2)["AUC"][0]
+    assert auc("A1") < 0.6 < rt.loc[0, "AUC"] < rt.loc[T, "AUC"] and rt.loc[T, "AUC"] == pytest.approx(auc("ceiling"))
+    at = aspect_table(sim, T)
+    assert list(at["aspect"]) == list(ASPECTS) and at[f"t{T}"].min() > 0.8

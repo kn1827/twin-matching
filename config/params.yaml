@@ -3,11 +3,6 @@
 session:                       # Stage 2 (stage2/src/twinconv/engine.py)
   rounds_T: 6                  # one round = each twin speaks once; 6 rounds ~ the 4-minute date
 
-affinity:                      # Stage 2 affinity update l_t = l_{t-1} + kappa (logit P_t(dec) - l_{t-1})
-  kappa_plus: 0.25             # when the twin's judgement rises
-  kappa_minus: 0.35            # when it falls (negativity bias)
-  eps_a: 0.01                  # affinity kept inside [eps_a, 1 - eps_a]
-
 matching:                      # Stage 3 one-to-one matching per wave (stage3/src/twinmatch); defaults, not tuned
   tau: 0.10                    # Hungarian leaves a pair unmatched when P(match) < tau
   theta: 0.0                   # deferred acceptance: a partner is acceptable when own P(dec) >= theta (0 = full lists)

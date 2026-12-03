@@ -3,6 +3,22 @@
 Ghi mọi chỗ bản hiện thực lệch khỏi thiết kế, kèm lý do. Nhãn **[đề xuất]**,
 **[quy ước]** dùng như trong đặc tả.
 
+## twinconv 0.10.0 — twin nói theo điểm tự chấm, chấm đối phương, không tự quyết (03/12/2026)
+
+- **Twin không tự quyết**: bỏ `app_like`, `app_dec`, thiện cảm a_t và cập nhật κ (mục `affinity` của
+  `config/params.yaml`). Lần chạy 0.9.0 (Qwen2.5-3B) cho thấy twin dễ dãi (P(dec) ≈ 0,88), κ kéo a_t từ 0,43 lên 0,75
+  và AUC giảm dần theo vòng; `like` của twin tương quan ≈ 0,04 với `like` thật.
+- **Nói theo điểm tự chấm**: `self_attr`…`self_amb` thành mục `style` — không bao giờ là chủ đề, không đưa cho twin đối
+  phương; chúng định cách twin nói (`PersonaTwin.say`, dòng `style`). Mọi lượt có lời do twin nói, mẫu câu chỉ còn là
+  nội dung. Bỏ việc đưa điểm tự chấm của j cho twin của i từ đầu.
+- **Chấm đối phương**: vòng 0 và sau mỗi vòng twin trả 6 mục `app_attr`…`app_shar` (1–10), prompt có toàn bộ hội
+  thoại từ đầu. Bỏ `AspectModel`, `Calib`, `interest_sim`.
+- **Thuật toán quyết định** (`readout.decision_scores`): logistic trên logit a⁰ + lịch sử + z_a, w_a·z_a, khớp trên
+  cặp thật của các đợt khác với điểm thật; lúc chấm thay bằng điểm twin. A1 giờ cũng khớp trên các đợt khác (không
+  cross-fit trên chính các cặp mô phỏng). Thêm nhánh `ceiling` (điểm thật). Stage 3 đọc thẳng cột `p_*`.
+- Tầng sâu hơn mở khi w·s_t ≥ w·s_0. **[đề xuất]** Khảo sát (mô phỏng độ chính xác cảm nhận ρ, không LLM): lịch sử
+  0,70 AUC, ρ = 0,3 → 0,75, ρ = 0,5 → 0,78, ceiling 0,82.
+
 ## twinconv 0.9.0 — bỏ Big Five, đầu vào lịch sử, điểm khía cạnh tính bằng thuật toán (02/12/2026)
 
 - **Bỏ Big Five** (`personality.py`, κ theo tính cách, nghiêng phong cách lượt, chế độ `--personality`, `--bigfive`):

@@ -1,29 +1,17 @@
-"""Stage 2 input from earlier dates of the same night, and the algorithm that turns the twin's affinity into
-six aspect scores.
+"""Stage 2 input from earlier dates of the same night (leakage-safe), and the chooser's rating habit.
 
 Leakage rule. For the date of chooser i with partner j in slot `order` o of the night, only this enters:
   * i's own ratings of the partners i met EARLIER that night (order < o): count, mean and spread of each of
     the six aspects and of `like` (i's rating habit);
   * j's self-ratings: attr3_1 ... amb3_1 (filled in before the event), replaced by attr3_s ... amb3_s (filled
     in at the halfway point) when the date comes after the midpoint (o > round / 2) and j answered them;
+    used by the decision algorithm only, never told to a twin;
   * i's own importance weights attr1_1 ... shar1_1 (before the event), normalised to sum 1.
-Nothing measured at or after the current date enters. The ratings i gives j at this date are labels only.
-
-Aspect scores of one side after round t, on the chooser's own 0-10 scale:
-  q0_a  what the twin infers about the partner on aspect a, in SD units:
-        rho_a * z(partner self-rating) for attr .. amb,
-        rho_shar * z(interest similarity under the twin's current belief about the partner) for shar;
-  z_t   the twin's affinity after round t, standardised: (logit a_t - mean logit a0) / sd logit a0;
-  q     the vector closest to q0 whose importance-weighted sum equals z_t (the person's own stated weights w):
-        q = q0 + w (z_t - w.q0) / |w|^2;
-  s_a   = mu_a + sd_a * q_a, with (mu, sd) the person's rating habit from earlier dates, shrunk to the
-        population, clipped to [0, 10].
-rho, the population means and SDs are fitted on the training waves of the cross-fit fold only.
+Nothing measured at or after the current date enters. The ratings i gives j at this date are labels (and the
+training input of the decision algorithm on OTHER waves, readout.py).
 """
 
 from __future__ import annotations
-
-from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -34,12 +22,6 @@ RATINGS = ASPECTS + ("like",)
 LABEL = {"attr": "attractive", "sinc": "sincere", "intel": "intelligent", "fun": "fun", "amb": "ambitious",
          "shar": "shared interests", "like": "overall liking"}
 SHRINK = 3.0                                     # prior weight (in dates) of the population habit
-EPS = 1e-4
-
-
-def _logit(p):
-    p = np.clip(np.asarray(p, float), EPS, 1 - EPS)
-    return np.log(p / (1 - p))
 
 
 def attach(pairs: pd.DataFrame, index: dict[str, int], csv_path) -> pd.DataFrame:
@@ -95,93 +77,15 @@ def attach(pairs: pd.DataFrame, index: dict[str, int], csv_path) -> pd.DataFrame
     return pairs.merge(out[keep], on=["chooser", "chosen"], how="left")
 
 
-def interest_sim(A: np.ndarray, B: np.ndarray, min_items: int = 5) -> np.ndarray:
-    """Row-wise Pearson correlation of two interest matrices (nan-aware)."""
-    A, B = np.atleast_2d(A), np.atleast_2d(B)
-    ok = np.isfinite(A) & np.isfinite(B)
-    n = ok.sum(1)
-    a = np.where(ok, A, 0.0)
-    b = np.where(ok, B, 0.0)
-    ma, mb = a.sum(1) / np.maximum(n, 1), b.sum(1) / np.maximum(n, 1)
-    da, db = np.where(ok, A - ma[:, None], 0.0), np.where(ok, B - mb[:, None], 0.0)
-    den = np.sqrt((da ** 2).sum(1) * (db ** 2).sum(1))
-    return np.where((n >= min_items) & (den > 0), (da * db).sum(1) / np.where(den > 0, den, 1), np.nan)
-
-
-def _corr(x, y) -> float:
-    ok = np.isfinite(x) & np.isfinite(y)
-    return float(np.corrcoef(x[ok], y[ok])[0, 1]) if ok.sum() > 2 else 0.0
-
-
-@dataclass
-class Calib:
-    """Population constants of the aspect algorithm, fitted on training waves only."""
-    pop_mu: np.ndarray            # (7,) mean rating given, per aspect + like
-    pop_sd: np.ndarray            # (7,)
-    self_mu: np.ndarray           # (5,) mean partner self-rating
-    self_sd: np.ndarray
-    sim_mu: float                 # interest similarity of the pairs
-    sim_sd: float
-    rho: np.ndarray               # (6,) corr(evidence, rating centred on the rater), clipped to [0, 1]
-    la_mu: float                  # logit a0
-    la_sd: float
-
-    @staticmethod
-    def fit(train: pd.DataFrame, interests: np.ndarray) -> "Calib":
-        R = train[[f"r_{k}" for k in RATINGS]].to_numpy(float)
-        C = R - train[[f"r_{k}" for k in RATINGS]].groupby(train["chooser"]).transform("mean").to_numpy(float)
-        P = train[[f"pself_{a}" for a in SELF]].to_numpy(float)
-        sim = interest_sim(interests[train["chooser"].to_numpy()], interests[train["chosen"].to_numpy()])
-        rho = [_corr(P[:, c], C[:, c]) for c in range(5)] + [_corr(sim, C[:, 5])]
-        la = _logit(train["a0"].to_numpy())
-        return Calib(np.nanmean(R, 0), np.nanstd(R, 0), np.nanmean(P, 0), np.nanstd(P, 0) + 1e-9,
-                     float(np.nanmean(sim)), float(np.nanstd(sim)) + 1e-9, np.clip(rho, 0.0, 1.0),
-                     float(la.mean()), float(la.std()) + 1e-9)
-
-
-@dataclass
-class AspectModel:
-    """The aspect algorithm for one chooser at one date (see the module docstring)."""
-    calib: Calib
-    mu: np.ndarray                # (6,) chooser's habit, shrunk
-    sd: np.ndarray
-    w: np.ndarray                 # (6,) importance weights, sum 1
-    q_self: np.ndarray            # (5,) rho * z(partner self-rating); 0 when missing
-    own_int: np.ndarray           # chooser's interests (item values), nan = unknown
-    int_items: list[str]          # item ids of the interests, same order
-
-    @staticmethod
-    def build(row, calib: Calib, own_int: np.ndarray, int_items: list[str]) -> "AspectModel":
-        k = np.arange(6)
-        n = np.array([row[f"h_n_{a}"] for a in ASPECTS], float)
-        m = np.array([row[f"h_mean_{a}"] for a in ASPECTS], float)
-        v = np.array([row[f"h_var_{a}"] for a in ASPECTS], float)
-        n = np.nan_to_num(n)
-        mu = (n * np.nan_to_num(m) + SHRINK * calib.pop_mu[k]) / (n + SHRINK)
-        var = (np.where(np.isfinite(v), (n - 1).clip(0) * v, 0.0) + SHRINK * calib.pop_sd[k] ** 2) \
-            / ((n - 1).clip(0) + SHRINK)
-        w = np.array([row[f"w_{a}"] for a in ASPECTS], float)
-        w = w if np.isfinite(w).all() and w.sum() > 0 else np.full(6, 1 / 6)
-        ps = np.array([row[f"pself_{a}"] for a in SELF], float)
-        q_self = np.nan_to_num(calib.rho[:5] * (ps - calib.self_mu) / calib.self_sd)
-        return AspectModel(calib, mu, np.sqrt(var), w, q_self, own_int, int_items)
-
-    def q0(self, belief=None) -> np.ndarray:
-        q = np.zeros(6)
-        q[:5] = self.q_self
-        if belief is not None:
-            mu, _ = belief.posterior()
-            theirs = np.array([mu[belief.p.index[i]] if i in belief.p.index else np.nan for i in self.int_items])
-            s = interest_sim(self.own_int, theirs)[0]
-            if np.isfinite(s):
-                q[5] = self.calib.rho[5] * (s - self.calib.sim_mu) / self.calib.sim_sd
-        return q
-
-    def scores(self, a_t: float, belief=None) -> np.ndarray:
-        z = (float(_logit(a_t)) - self.calib.la_mu) / self.calib.la_sd
-        q0, w = self.q0(belief), self.w
-        q = q0 + w * (z - w @ q0) / (w @ w)
-        return np.clip(self.mu + self.sd * q, 0.0, 10.0)
+def habit(d: pd.DataFrame, pop_mu: np.ndarray, pop_sd: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The chooser's rating habit per aspect (rows x 6): mean and SD of the ratings given on earlier dates
+    tonight, shrunk to the population (pop_mu, pop_sd, fitted on training waves) with weight SHRINK dates."""
+    n = np.nan_to_num(d[[f"h_n_{a}" for a in ASPECTS]].to_numpy(float))
+    m = np.nan_to_num(d[[f"h_mean_{a}" for a in ASPECTS]].to_numpy(float))
+    v = d[[f"h_var_{a}" for a in ASPECTS]].to_numpy(float)
+    mu = (n * m + SHRINK * pop_mu) / (n + SHRINK)
+    var = (np.where(np.isfinite(v), (n - 1).clip(0) * v, 0.0) + SHRINK * pop_sd ** 2) / ((n - 1).clip(0) + SHRINK)
+    return mu, np.sqrt(var)
 
 
 def history_text(row) -> str:

@@ -2,24 +2,25 @@
 
 Information rule (asymmetric start): each twin knows its own person's whole pre-date profile; about the
 partner it starts with the `public` items only (age, race, field) and learns more only when the partner
-reveals an item in the conversation. Appraisal items are the twin's own judgements; real ratings and
-decisions never enter.
+reveals an item in the conversation. The partner's self-ratings (`style` items) are never said and never
+given: they shape how the partner's twin talks, so they reach this side only through the conversation.
+Real ratings and decisions never enter. Each side is also told its own rating habit from earlier dates
+tonight (history.py; nothing from the current date or later).
 
-Besides the public items, each side is given its partner's self-ratings as they stand at that date and a
-line on its own rating habit from earlier dates tonight (history.py; nothing from the current date or later).
-
-One date = T rounds (6 rounds ~ a four-minute date); in each round both sides speak once (opener seeded). A turn is an act chosen by the
-policy (or by the twin itself under `--policy twin`):
+One date = T rounds (6 rounds ~ a four-minute date); in each round both sides speak once (opener seeded). A
+turn is an act chosen by the policy (or by the twin itself under `--policy twin`):
   ASK(k)       speaker asks; partner ANSWERs with its value of k; speaker learns it
   DISCLOSE(k)  speaker tells its own value of k; partner learns it
   DISCUSS(k)   both tell their value of k
 A revealed value is the person's real pre-date answer when one exists (source "observed"), else a draw
-from the twin's answer distribution (source "predicted"). After each round both sides appraise the partner
-(like, dec) and update affinity, anchored at Stage 1's a0:
-  l_t = l_{t-1} + kappa * (logit P_t(dec) - l_{t-1}),   kappa = kappa_plus when rising, kappa_minus when falling,
-with kappa_plus < kappa_minus (negativity bias). The six aspect scores after each round are computed, not asked:
-history.AspectModel turns the affinity a_t and the twin's belief about the partner into scores on the person's
-own scale, weighted by the person's own importance weights.
+from the twin's answer distribution (source "predicted"). The engine fixes what is said; the speaker's twin
+says it in its own words (`Twin.say`), in the manner its person's self-ratings imply.
+
+The twin decides nothing. Before talking (round 0) and after each round, each side's twin rates how the
+partner comes across on the six aspects (attractive, sincere, intelligent, fun, ambitious, shared interests;
+expected value 1-10), judged from the whole conversation so far. The decision is made afterwards by the
+weight algorithm in readout.py. The depth tier deepens when the importance-weighted aspect score is at least
+where it started.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from twinconv.contract import Act, AnswerDist, Ctx
-from twinconv.itembank import APPRAISAL_QUICK, BANK, PROFILE_ITEMS, SETTING, PersonRecord, population_stats
+from twinconv.itembank import APPRAISAL_ITEMS, BANK, PROFILE_ITEMS, SETTING, PersonRecord, population_stats
 from twinconv.text import act_phrase
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -43,17 +44,10 @@ def logit(p):
     return np.log(p / (1 - p))
 
 
-def sigmoid(x):
-    return 1.0 / (1.0 + np.exp(-np.asarray(x, float)))
-
-
 @dataclass
 class EngineConfig:
     rounds: int = 6
     policy: str = "penetration"          # penetration | random | twin
-    kappa_plus: float = 0.25
-    kappa_minus: float = 0.35
-    eps_a: float = 0.01
     seed: int = 0
 
     @staticmethod
@@ -63,8 +57,6 @@ class EngineConfig:
             import yaml
             p = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
             cfg.rounds = int(p["session"]["rounds_T"])
-            a = p["affinity"]
-            cfg.kappa_plus, cfg.kappa_minus, cfg.eps_a = float(a["kappa_plus"]), float(a["kappa_minus"]), float(a["eps_a"])
         except Exception:  # noqa: BLE001  (no yaml / no file: documented defaults above)
             pass
         for k, v in over.items():
@@ -136,17 +128,11 @@ class Belief:
 class Side:
     person: PersonRecord
     twin: object
-    a0: float
     belief: Belief                        # this side's belief about the partner
-    ell: float = 0.0
-    traj: list[float] = field(default_factory=list)
-    p_dec: list[float] = field(default_factory=list)
-    like: list[float] = field(default_factory=list)
-    depth_cap: int = 1
-    given: dict[str, int] = field(default_factory=dict)   # partner items known from the start (self-ratings)
+    w: np.ndarray = field(default_factory=lambda: np.full(len(APPRAISAL_ITEMS), 1 / len(APPRAISAL_ITEMS)))
     history: str = ""                     # own rating habit on earlier dates tonight, told to the twin
-    aspects_model: object = None          # history.AspectModel; None = no aspect scores
-    aspects: list[list[float]] = field(default_factory=list)
+    depth_cap: int = 1
+    aspects: list[list[float]] = field(default_factory=list)   # per checkpoint: the six aspects, 1-10
 
 
 def public_items(person: PersonRecord) -> dict[str, int]:
@@ -154,10 +140,10 @@ def public_items(person: PersonRecord) -> dict[str, int]:
             if it.visibility == "public" and it.item_id in person.answers}
 
 
-def appraise(me: Side, other: Side, turn: int, transcript: list[Act]) -> dict[str, float]:
-    """The twin's quick judgement of the partner: like (expected 1-10) and P(dec)."""
-    app = me.twin.appraise(list(APPRAISAL_QUICK), make_ctx(me, other, turn, transcript))
-    return {"app_like": app["app_like"].mean(BANK["app_like"]), "app_dec": float(app["app_dec"].probs[1])}
+def appraise(me: Side, other: Side, turn: int, transcript: list[Act]) -> list[float]:
+    """How the partner comes across on the six aspects (expected rating 1-10), from the conversation so far."""
+    app = me.twin.appraise(list(APPRAISAL_ITEMS), make_ctx(me, other, turn, transcript))
+    return [app[it.item_id].mean(it) for it in APPRAISAL_ITEMS]
 
 
 def make_ctx(me: Side, other: Side, turn: int, transcript: list[Act]) -> Ctx:
@@ -172,7 +158,7 @@ class DateSession:
     def candidates(self, sp: Side, ls: Side, turn: int) -> list[Act]:
         out = []
         for it in PROFILE_ITEMS:
-            if it.visibility == "public" or it.depth > sp.depth_cap:
+            if it.visibility in ("public", "style") or it.depth > sp.depth_cap:
                 continue
             i_know = it.item_id in sp.belief.known               # speaker knows partner's value
             they_know = it.item_id in ls.belief.known            # partner knows speaker's value
@@ -216,82 +202,62 @@ class DateSession:
 
     # -- one date ------------------------------------------------------------------------------------
     def run(self, A: Side, B: Side) -> dict:
-        cfg = self.cfg
         transcript: list[Act] = []
         for me, other in ((A, B), (B, A)):
-            me.belief = Belief(self.prior, {**public_items(other.person), **me.given})
-            me.ell = float(logit(me.a0))
-            me.traj, me.p_dec, me.like, me.aspects, me.depth_cap = [me.a0], [], [], [], 1
+            me.belief = Belief(self.prior, public_items(other.person))
+            me.aspects, me.depth_cap = [], 1
             me.twin.reset(make_ctx(me, other, 0, transcript))
         start = {me.person.pid: len(me.belief.known) for me in (A, B)}
         prior_err = {me.person.pid: me.belief.abs_error(other.person.answers) for me, other in ((A, B), (B, A))}
-        for me, other in ((A, B), (B, A)):           # round 0: what the twin thinks before talking (arm A2)
-            app = appraise(me, other, 0, transcript)
-            me.p_dec, me.like = [app["app_dec"]], [app["app_like"]]
-            self._aspects(me)
+        for me, other in ((A, B), (B, A)):           # round 0: the impression before a word is said (arm A2)
+            me.aspects.append(appraise(me, other, 0, transcript))
 
         order = (A, B) if self.rng.random() < 0.5 else (B, A)
         greet = Act(0, order[0].person.pid, "GREET", text=act_phrase("GREET", None, None))
-        self._emit(greet, A, B, transcript)
-        for rnd in range(1, cfg.rounds + 1):
+        self._say(greet, order[0], order[1], 0, transcript)
+        for rnd in range(1, self.cfg.rounds + 1):
             for sp, ls in (order, order[::-1]):
                 act = self.choose(sp, ls, rnd, transcript)
                 if act is not None:                  # out of topics: the side stays quiet, appraisal goes on
                     self._play(act, sp, ls, rnd, transcript)
             for me, other in ((A, B), (B, A)):
-                app = appraise(me, other, rnd, transcript)
-                me.p_dec.append(app["app_dec"])
-                me.like.append(app["app_like"])
-                self._update(me)
-                self._aspects(me)
-                if me.traj[-1] >= me.traj[0]:              # things going well: go one tier deeper
+                me.aspects.append(appraise(me, other, rnd, transcript))
+                if me.w @ me.aspects[-1] >= me.w @ me.aspects[0]:   # going well: one tier deeper
                     me.depth_cap = min(3, me.depth_cap + 1)
         out = {"transcript": [a.as_dict() for a in transcript], "sides": {}}
         for me, other in ((A, B), (B, A)):
             out["sides"][me.person.pid] = {
-                "partner": other.person.pid, "a0": me.a0, "a_traj": me.traj, "p_dec": me.p_dec, "like": me.like,
-                "aspects": me.aspects, "depth_reached": me.depth_cap,
+                "partner": other.person.pid, "aspects": me.aspects, "depth_reached": me.depth_cap,
                 "n_learned": len(me.belief.known) - start[me.person.pid],
                 "belief_err_prior": prior_err[me.person.pid],
                 "belief_err_final": me.belief.abs_error(other.person.answers),
             }
         return out
 
-    def _aspects(self, me: Side) -> None:
-        if me.aspects_model is not None:
-            me.aspects.append([float(v) for v in me.aspects_model.scores(me.traj[-1], me.belief)])
-
-    def _update(self, me: Side) -> None:
-        cfg = self.cfg
-        target = float(logit(me.p_dec[-1]))
-        k = cfg.kappa_plus if target >= me.ell else cfg.kappa_minus
-        me.ell = me.ell + k * (target - me.ell)
-        a = float(np.clip(sigmoid(me.ell), cfg.eps_a, 1 - cfg.eps_a))
-        me.ell = float(logit(a))
-        me.traj.append(a)
-
     def _emit(self, act: Act, A: Side, B: Side, transcript: list[Act]) -> None:
         transcript.append(act)
         A.twin.observe(act)
         B.twin.observe(act)
 
+    def _say(self, act: Act, sp: Side, ls: Side, rnd: int, transcript: list[Act]) -> None:
+        """The speaker's twin words the act (content fixed by act.text), then everyone hears it."""
+        act.text = sp.twin.say(act, make_ctx(sp, ls, rnd, transcript))
+        self._emit(act, sp, ls, transcript)
+
     def _play(self, act: Act, sp: Side, ls: Side, rnd: int, transcript: list[Act]) -> None:
         k = act.item_id
         if act.kind == "ASK":
-            act.text = act.text or act_phrase("ASK", k, None)
-            self._emit(act, sp, ls, transcript)
+            act.text = act_phrase("ASK", k, None)
+            self._say(act, sp, ls, rnd, transcript)
             v, src = self.reveal(ls, k, make_ctx(ls, sp, rnd, transcript))
-            ans = Act(rnd, ls.person.pid, "ANSWER", k, v, src, act_phrase("ANSWER", k, v))
-            self._emit(ans, sp, ls, transcript)
+            self._say(Act(rnd, ls.person.pid, "ANSWER", k, v, src, act_phrase("ANSWER", k, v)), ls, sp, rnd, transcript)
             sp.belief.learn(k, v)
             return
         v, src = self.reveal(sp, k, make_ctx(sp, ls, rnd, transcript))
-        act.value, act.source = v, src
-        act.text = act.text or act_phrase(act.kind, k, v)
-        self._emit(act, sp, ls, transcript)
+        act.value, act.source, act.text = v, src, act_phrase(act.kind, k, v)
+        self._say(act, sp, ls, rnd, transcript)
         ls.belief.learn(k, v)
         if act.kind == "DISCUSS":
             v2, src2 = self.reveal(ls, k, make_ctx(ls, sp, rnd, transcript))
-            ans = Act(rnd, ls.person.pid, "ANSWER", k, v2, src2, act_phrase("ANSWER", k, v2))
-            self._emit(ans, sp, ls, transcript)
+            self._say(Act(rnd, ls.person.pid, "ANSWER", k, v2, src2, act_phrase("ANSWER", k, v2)), ls, sp, rnd, transcript)
             sp.belief.learn(k, v2)

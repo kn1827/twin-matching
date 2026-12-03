@@ -2,8 +2,9 @@
 
 Only PRE-DATE answers become person values (the same fields Stage 1 uses, plus habits / preferences that
 Stage 1 keeps for its baselines). Ratings made during or after a date (attr, like, prob, dec, match, ...) are
-never read here: on the twin side they exist only as `appraisal` items the twin answers itself, and the
-real values stay in `pairs` as labels for the evaluation.
+never read here: on the twin side the six aspects exist only as `appraisal` items the twin answers itself
+about its partner, and the real values stay in `pairs` as labels for the evaluation. The person's own
+self-ratings (attr3_1 ... amb3_1) are `style` items: never said, they set how the twin comes across.
 
 Person rows and pair rows come from Stage 1's loader, so person indices are the same as in Stage 1's a0
 cross-fit cache. `load_speed_dating` also attaches the leakage-safe history input of every date (history.py).
@@ -79,9 +80,9 @@ def _bank() -> list[Item]:
         Item("exphappy", "How happy do you expect to be with the people you meet tonight (1-10)?", SCALE10,
              "habits", "disclosable", 2, SCALE10_V, "I expect to be {v} out of 10 happy with the people tonight"),
     ]
-    for k in ("attr", "sinc", "intel", "fun", "amb"):
+    for k in ("attr", "sinc", "intel", "fun", "amb"):      # never said: they shape how the twin talks (twin.style)
         items.append(Item(f"self_{k}", f"How would you rate yourself on being {TRAITS[k]} (1-10)?", SCALE10, "self",
-                          "disclosable", 2, SCALE10_V, f"I'd rate myself {{v}} out of 10 on being {TRAITS[k]}"))
+                          "style", 2, SCALE10_V, f"I'd rate myself {{v}} out of 10 on being {TRAITS[k]}"))
     for k in ("attr", "sinc", "intel", "fun", "amb", "shar"):
         lab = TRAITS[k].replace("my", "your") if k == "shar" else TRAITS[k]
         items.append(Item(f"pref_{k}", f"Out of 100 points spread over six attributes, how many points do you give "
@@ -95,15 +96,12 @@ def _bank() -> list[Item]:
              SCALE10, "preferences", "private", 3, SCALE10_V,
              "a partner of my own religion matters {v} out of 10 to me"),
     ]
-    # appraisal items: what the person thinks of the partner (the twin answers them; never person values)
-    items.append(Item("app_like", "Overall, how much do you like this person (1-10)?", SCALE10, "appraisal",
-                      "appraisal", 0, SCALE10_V))
+    # appraisal items: how the partner comes across on the six Columbia aspects, judged from the conversation
+    # (the twin answers them; never person values). No like, no decision: those are the algorithm's.
     for k in ("attr", "sinc", "intel", "fun", "amb", "shar"):
-        stem = ("How much do you share interests with this person (1-10)?" if k == "shar"
-                else f"How {TRAITS[k]} do you find this person (1-10)?")
+        stem = ("From the conversation so far, how much do you and your date seem to share interests (1-10)?"
+                if k == "shar" else f"From the conversation so far, how {TRAITS[k]} does your date seem (1-10)?")
         items.append(Item(f"app_{k}", stem, SCALE10, "appraisal", "appraisal", 0, SCALE10_V))
-    items.append(Item("app_dec", "Would you like to see this person again?", YESNO, "appraisal", "appraisal", 0,
-                      (0.0, 1.0)))
     return items
 
 
@@ -111,7 +109,6 @@ ITEMS: list[Item] = _bank()
 BANK: dict[str, Item] = {it.item_id: it for it in ITEMS}
 PROFILE_ITEMS = [it for it in ITEMS if it.visibility != "appraisal"]
 APPRAISAL_ITEMS = [it for it in ITEMS if it.visibility == "appraisal"]
-APPRAISAL_QUICK = [BANK["app_like"], BANK["app_dec"]]
 
 
 @dataclass

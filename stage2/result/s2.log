@@ -1,0 +1,67 @@
+a0: Stage 1 SRRM cross-fit (crossfit_columbia_fda9a924_6dda762b4f60_fd5964fd.csv) (imputed for 0 of 200 directions)
+100 dates in waves [np.int64(1), np.int64(2), np.int64(3), np.int64(4)], llm hf:Qwen/Qwen2.5-3B-Instruct, policy penetration, rounds 6
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files:  50%|█████     | 1/2 [00:32<00:32, 32.64s/it]Fetching 2 files: 100%|██████████| 2/2 [00:32<00:00, 16.32s/it]
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:   0%|          | 1/434 [00:01<13:06,  1.82s/it]Loading weights:  20%|██        | 87/434 [00:02<00:06, 57.27it/s]Loading weights:  25%|██▍       | 108/434 [00:02<00:05, 64.12it/s]Loading weights:  29%|██▊       | 124/434 [00:02<00:05, 61.05it/s]Loading weights:  31%|███▏      | 136/434 [00:02<00:04, 60.39it/s]Loading weights:  34%|███▍      | 147/434 [00:02<00:04, 62.74it/s]Loading weights:  37%|███▋      | 159/434 [00:03<00:04, 63.55it/s]Loading weights:  39%|███▉      | 171/434 [00:03<00:04, 62.12it/s]Loading weights:  42%|████▏     | 183/434 [00:03<00:04, 61.29it/s]Loading weights:  45%|████▍     | 195/434 [00:03<00:03, 70.36it/s]Loading weights:  47%|████▋     | 204/434 [00:03<00:03, 69.78it/s]Loading weights:  49%|████▉     | 212/434 [00:03<00:03, 62.18it/s]Loading weights:  51%|█████     | 221/434 [00:04<00:03, 63.04it/s]Loading weights:  53%|█████▎    | 231/434 [00:04<00:03, 65.78it/s]Loading weights:  56%|█████▌    | 243/434 [00:04<00:02, 74.87it/s]LoadiLoading weights:  62%|██████▏   | 269/434 [00:04<00:02, 58LoadingLoading weights:  64%|██████▍   | 279/434 [00:04<00:02, Loading wLoading weights:  67%|██████▋   | 292/434 [00:04<00:02, Loading wLoading weights:  70%|███████   | 304/434 [00:04<00:01, Loading weights:  67%|██████▋   | 291/434 [00:05<00:02, 58.47it/s]Loading weiLoading weights:  75%|███████▌  | 327/434 [00:05<00:Loading weights:  72%|███████▏  | 312/434 [00:05<00:01, 67.23it/s]Loading weights:  74%|███████▎  | 320/434 [00:05<00:01, 65.50it/s]Loading weights:  75%|███████▌  | 327/434 [00:05<00:01, 58.17it/s]Loading weights:  78%|███████▊  | 340/434 [00:05<00:01, 65.20it/s]Loading weights: Loading weights:  87%|████████▋ | 378/434 [00:Loading weights:  84%|████████▍ | 364/434 [00:06<00:01, 63.01it/s]Loading weights:  87%|████████▋ | 377/434 [00:06<00:00, 69.44it/s]Loading weights:  89%|████████▉ | 387/434 [00:06<00:00, 63.96it/s]Loading weights:  92%|█████████▏| 401/434 [00:06<00:00, 69.98it/s]Loading weights:  95%|█████████▌| 413/434 [00:06<00:00, 79.14it/s]Loading weights: 100%|�wave 1: 1/25 dates  (109s, llm calls 28, cache 0)wave 1: 2/25 dates  (147s, llm calls 55, cache 1)wave 1: 3/25 dates  (182s, llm calls 83, cache 1)wave 1: 4/25 dates  (218s, llm calls 110, cache 2)wave 1: 5/25 dates  (254s, llm calls 138, cache 2)wave 1: 6/25 dates  (291s, llm calls 166, cache 2)wave 1: 7/25 dates  (330s, llm calls 194, cache 2)wave 1: 8/25 dates  (371s, llm calls 222, cache 2)wave 1: 9/25 dates  (411s, llm calls 250, cache 2)wave 1: 10/25 dates  (450s, llm calls 278, cache 2)wave 1: 11/25 dates  (490s, llm calls 306, cache 2)wave 1: 12/25 dates  (533s, llm calls 334, cache 2)wave 1: 13/25 dates  (575s, llm calls 362, cache 2)wave 1: 14/25 dates  (613s, llm calls 389, cache 3)wave 1: 15/25 dates  (656s, llm calls 417, cache 3)wave 1: 16/25 dates  (695s, llm calls 445, cache 3)wave 1: 17/25 dates  (739s, llm calls 473, cache 3)wave 1: 18/25 dates  (780s, llm calls 501, cache 3)wave 1: 19/25 dates  (823s, llm calls 529, cache 3)wave 1: 20/25 dates  (863s, llm calls 556, cache 4)wave 1: 21/25 dates  (906s, llm calls 584, cache 4)wave 1: 22/25 dates  (948s, llm calls 612, cache 4)wave 1: 23/25 dates  (992s, llm calls 640, cache 4)wave 1: 24/25 dates  (1033s, llm calls 667, cache 5)wave 1: 25/25 dates  (1075s, llm calls 695, cache 5)
+wave 2: 1/25 dates  (1116s, llm calls 723, cache 5)wave 2: 2/25 dates  (1156s, llm calls 751, cache 5)wave 2: 3/25 dates  (1200s, llm calls 779, cache 5)wave 2: 4/25 dates  (1243s, llm calls 807, cache 5)wave 2: 5/25 dates  (1285s, llm calls 835, cache 5)wave 2: 6/25 dates  (1325s, llm calls 863, cache 5)wave 2: 7/25 dates  (1365s, llm calls 891, cache 5)wave 2: 8/25 dates  (1407s, llm calls 919, cache 5)wave 2: 9/25 dates  (1449s, llm calls 947, cache 5)wave 2: 10/25 dates  (1490s, llm calls 974, cache 6)wave 2: 11/25 dates  (1535s, llm calls 1001, cache 7)wave 2: 12/25 dates  (1577s, llm calls 1029, cache 7)wave 2: 13/25 dates  (1621s, llm calls 1057, cache 7)wave 2: 14/25 dates  (1663s, llm calls 1085, cache 7)wave 2: 15/25 dates  (1702s, llm calls 1113, cache 7)wave 2: 16/25 dates  (1746s, llm calls 1141, cache 7)wave 2: 17/25 dates  (1787s, llm calls 1168, cache 8)wave 2: 18/25 dates  (1829s, llm calls 1196, cache 8)wave 2: 19/25 dates  (1872s, llm calls 1224, cache 8)wave 2: 20/25 dates  (1911s, llm calls 1251, cache 9)wave 2: 21/25 dates  (1954s, llm calls 1279, cache 9)wave 2: 22/25 dates  (1996s, llm calls 1307, cache 9)wave 2: 23/25 dates  (2034s, llm calls 1334, cache 10)wave 2: 24/25 dates  (2075s, llm calls 1362, cache 10)wave 2: 25/25 dates  (2119s, llm calls 1390, cache 10)
+wave 3: 1/25 dates  (2161s, llm calls 1418, cache 10)wave 3: 2/25 dates  (2204s, llm calls 1446, cache 10)wave 3: 3/25 dates  (2232s, llm calls 1472, cache 24)wave 3: 4/25 dates  (2260s, llm calls 1493, cache 43)wave 3: 5/25 dates  (2287s, llm calls 1516, cache 60)wave 3: 6/25 dates  (2314s, llm calls 1537, cache 79)wave 3: 7/25 dates  (2356s, llm calls 1565, cache 79)wave 3: 8/25 dates  (2397s, llm calls 1593, cache 79)wave 3: 9/25 dates  (2437s, llm calls 1620, cache 80)wave 3: 10/25 dates  (2479s, llm calls 1648, cache 80)wave 3: 11/25 dates  (2521s, llm calls 1676, cache 80)wave 3: 12/25 dates  (2562s, llm calls 1704, cache 80)wave 3: 13/25 dates  (2604s, llm calls 1732, cache 80)wave 3: 14/25 dates  (2646s, llm calls 1760, cache 80)wave 3: 15/25 dates  (2688s, llm calls 1788, cache 80)wave 3: 16/25 dates  (2730s, llm calls 1816, cache 80)wave 3: 17/25 dates  (2774s, llm calls 1844, cache 80)wave 3: 18/25 dates  (2816s, llm calls 1872, cache 80)wave 3: 19/25 dates  (2857s, llm calls 1898, cache 82)wave 3: 20/25 dates  (2898s, llm calls 1926, cache 82)wave 3: 21/25 dates  (2938s, llm calls 1954, cache 82)wave 3: 22/25 dates  (2979s, llm calls 1982, cache 82)wave 3: 23/25 dates  (3020s, llm calls 2009, cache 83)wave 3: 24/25 dates  (3061s, llm calls 2037, cache 83)wave 3: 25/25 dates  (3101s, llm calls 2065, cache 83)
+wave 4: 1/25 dates  (3143s, llm calls 2093, cache 83)wave 4: 2/25 dates  (3183s, llm calls 2121, cache 83)wave 4: 3/25 dates  (3226s, llm calls 2149, cache 83)wave 4: 4/25 dates  (3269s, llm calls 2177, cache 83)wave 4: 5/25 dates  (3311s, llm calls 2205, cache 83)wave 4: 6/25 dates  (3354s, llm calls 2233, cache 83)wave 4: 7/25 dates  (3396s, llm calls 2261, cache 83)wave 4: 8/25 dates  (3440s, llm calls 2289, cache 83)wave 4: 9/25 dates  (3481s, llm calls 2316, cache 84)wave 4: 10/25 dates  (3527s, llm calls 2344, cache 84)wave 4: 11/25 dates  (3568s, llm calls 2371, cache 85)wave 4: 12/25 dates  (3609s, llm calls 2399, cache 85)wave 4: 13/25 dates  (3649s, llm calls 2427, cache 85)wave 4: 14/25 dates  (3693s, llm calls 2455, cache 85)wave 4: 15/25 dates  (3735s, llm calls 2483, cache 85)wave 4: 16/25 dates  (3778s, llm calls 2511, cache 85)wave 4: 17/25 dates  (3821s, llm calls 2539, cache 85)wave 4: 18/25 dates  (3863s, llm calls 2567, cache 85)wave 4: 19/25 dates  (3899s, llm calls 2594, cache 86)wave 4: 20/25 dates  (3944s, llm calls 2622, cache 86)wave 4: 21/25 dates  (3989s, llm calls 2650, cache 86)wave 4: 22/25 dates  (4030s, llm calls 2677, cache 87)wave 4: 23/25 dates  (4073s, llm calls 2705, cache 87)wave 4: 24/25 dates  (4114s, llm calls 2732, cache 88)wave 4: 25/25 dates  (4154s, llm calls 2760, cache 88)
+# Stage 2 conversation run (2026-12-02 16:26)
+
+- LLM `hf:# Stage 2 conversation run (2026-12-02 16:27)
+
+- LLM `hf:Qwen/Qwen2.5-3B-Instruct`; policy `penetration`; rounds 6; kappa+ 0.25, kappa- 0.35
+- a0: Stage 1 SRRM cross-fit (crossfit_columbia_fda9a924_6dda762b4f60_fd5964fd.csv); imputed for 0 of 200 directions
+- dates: 100 in waves [1, 2, 3, 4]; A1 cross-fit: leave-one-wave-out
+
+| directed pairs | dec rate | with history | items learned / side | deepest tier | belief err prior | belief err after |
+|---|---|---|---|---|---|---|
+| 200 | 0.425 | 0.905 | 12.000 | 2.855 | 0.658 | 0.348 |
+
+## Arms (A3 = Stage 2 after the last round)
+
+| arm | AUC | within_AUC | logloss | Brier | match_AUC |
+|---|---|---|---|---|---|
+| A0 | 0.570 | 0.488 | 0.677 | 0.242 | 0.554 |
+| A1 | 0.650 | 0.464 | 0.653 | 0.230 | 0.607 |
+| A2 | 0.518 | 0.557 | 1.654 | 0.472 | 0.505 |
+| A3 | 0.481 | 0.512 | 1.136 | 0.396 | 0.493 |
+
+Paired bootstrap over choosers (first minus second; log-loss: negative = first is better):
+
+| contrast | dAUC | dAUC_lo | dAUC_hi | dLogloss | dLogloss_lo | dLogloss_hi |
+|---|---|---|---|---|---|---|
+| A3 - A0 | -0.089 | -0.225 | 0.046 | 0.459 | 0.290 | 0.649 |
+| A3 - A1 | -0.169 | -0.279 | -0.057 | 0.483 | 0.300 | 0.675 |
+| A3 - A2 | -0.037 | -0.147 | 0.056 | -0.518 | -0.703 | -0.339 |
+
+## AUC of the affinity a_t against dec, per round (best round: 0)
+
+Round 0 is Stage 1's a0; `twin_P(dec)_AUC` is the twin's own answer in that round (round 0 = arm A2).
+
+| round | AUC | AUC_lo | AUC_hi | within_AUC | logloss | twin_P(dec)_AUC |
+|---|---|---|---|---|---|---|
+| 0 | 0.570 | 0.472 | 0.665 | 0.488 | 0.677 | 0.518 |
+| 1 | 0.526 | 0.444 | 0.608 | 0.580 | 0.747 | 0.508 |
+| 2 | 0.505 | 0.427 | 0.580 | 0.476 | 0.845 | 0.489 |
+| 3 | 0.484 | 0.404 | 0.560 | 0.503 | 0.926 | 0.469 |
+| 4 | 0.480 | 0.401 | 0.560 | 0.476 | 1.005 | 0.471 |
+| 5 | 0.476 | 0.400 | 0.554 | 0.476 | 1.078 | 0.474 |
+| 6 | 0.481 | 0.403 | 0.559 | 0.512 | 1.136 | 0.494 |
+
+## AUC per aspect (computed score vs the rating given, above the chooser's own mean)
+
+Column t6 is the fixed 4-minute date.
+
+| aspect | n | t0 | t1 | t2 | t3 | t4 | t5 | t6 |
+|---|---|---|---|---|---|---|---|---|
+| attr | 199 | 0.559 | 0.531 | 0.496 | 0.470 | 0.468 | 0.478 | 0.488 |
+| sinc | 197 | 0.458 | 0.517 | 0.519 | 0.498 | 0.510 | 0.524 | 0.535 |
+| intel | 197 | 0.455 | 0.520 | 0.468 | 0.475 | 0.475 | 0.465 | 0.469 |
+| fun | 192 | 0.559 | 0.536 | 0.467 | 0.502 | 0.476 | 0.477 | 0.480 |
+| amb | 184 | 0.408 | 0.405 | 0.434 | 0.451 | 0.449 | 0.429 | 0.425 |
+| shar | 174 | 0.454 | 0.506 | 0.491 | 0.508 | 0.497 | 0.485 | 0.470 |
+
+
+written to /kaggle/working/out/s2_qwen3b

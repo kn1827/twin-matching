@@ -12,12 +12,14 @@ from typing import Protocol
 import numpy as np
 
 ACT_KINDS = ("GREET", "ASK", "ANSWER", "DISCLOSE", "DISCUSS")
-VISIBILITY = ("public", "disclosable", "private", "appraisal")
+VISIBILITY = ("public", "disclosable", "private", "style", "appraisal")
 # public       seen when the two people sit down (age, race, field of study)
 # disclosable  reaches the partner only if spoken in the conversation
 # private      deep items (stated mate preferences): disclosable only once the depth tier allows it
-# appraisal    the twin's judgement of the partner (like, attr, ..., dec); no person value exists for it in the
-#              item bank: the real post-date ratings / decisions are labels and never reach a twin
+# style        the person's self-ratings (attractive ... ambitious): never said; they shape how the twin talks,
+#              so the partner can only perceive them through the conversation
+# appraisal    how the partner comes across on the six aspects, judged by the twin from the conversation; no
+#              person value exists for it: the real post-date ratings / decisions are labels and never reach a twin
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,10 @@ class Twin(Protocol):
         """Distribution of the person's answer to `item`; the real answer when the person gave one."""
 
     def appraise(self, items: list[Item], ctx: Ctx) -> dict[str, AnswerDist]:
-        """The person's judgement of the partner on the appraisal items."""
+        """How the partner comes across on the appraisal items, judged from the whole conversation so far."""
+
+    def say(self, act: Act, ctx: Ctx) -> str:
+        """The act in the person's own words, in the manner their self-ratings imply (content unchanged)."""
 
     def speak(self, ctx: Ctx, candidates: list[Act]) -> Act:
         """Pick one of the candidate acts (only under `--policy twin`)."""
